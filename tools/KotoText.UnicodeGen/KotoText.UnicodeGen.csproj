@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>14</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="System.Runtime.CompilerServices"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="LineBreakClasses.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="GraphemeBreakClasses.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="WordCategories.json" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="Templates\*.tmpl" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

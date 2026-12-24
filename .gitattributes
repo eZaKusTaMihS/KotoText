@@ -1,0 +1,5 @@
+# Unicode official conformance test vectors (served as LF by unicode.org)
+tests/KotoText.Tests/Data/*.txt text eol=lf linguist-generated=true
+
+# Generated Unicode lookup tables and enums (produced by tools/KotoText.UnicodeGen)
+src/KotoText/Unicode/Generated/*.g.cs linguist-generated=true

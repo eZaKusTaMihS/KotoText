@@ -8,4 +8,7 @@ riderModule.iml
 /.gemini/
 
 /artifacts/
+/data/
+/docs/
+BenchmarkDotNet.Artifacts/
 *.DotSettings.user

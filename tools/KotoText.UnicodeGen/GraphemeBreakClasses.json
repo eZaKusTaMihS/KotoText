@@ -1,0 +1,114 @@
+{
+  "unicodeVersion": "18.0.0",
+  "groups": [
+    {
+      "comment": "Default fallback (0 = Other)",
+      "entries": [
+        {
+          "name": "Other",
+          "summary": [
+            "Any code point not assigned to a more specific Grapheme_Cluster_Break class."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Line breaks & controls (contiguous CR..Control for GB3/GB4/GB5)",
+      "entries": [
+        {
+          "name": "CR",
+          "summary": [
+            "Carriage Return — U+000D."
+          ]
+        },
+        {
+          "name": "LF",
+          "summary": [
+            "Line Feed — U+000A."
+          ]
+        },
+        {
+          "name": "Control",
+          "summary": [
+            "Control characters — Line/paragraph separators and control/format characters that break grapheme clusters (GB4/GB5)."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Non-breaking trailing extenders (contiguous Extend..SpacingMark for GB9/GB9a)",
+      "entries": [
+        {
+          "name": "Extend",
+          "summary": [
+            "Extend — Combining marks, emoji modifiers, and other characters that do not break from preceding characters (GB9)."
+          ]
+        },
+        {
+          "name": "ZWJ",
+          "summary": [
+            "Zero Width Joiner — U+200D; joins preceding characters (GB9) and Extended_Pictographic emoji sequences (GB11)."
+          ]
+        },
+        {
+          "name": "SpacingMark",
+          "summary": [
+            "SpacingMark — Spacing combining marks that extend grapheme clusters (GB9a)."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Prefix attachers & Regional Indicators (GB9b, GB12/GB13)",
+      "entries": [
+        {
+          "name": "Prepend",
+          "summary": [
+            "Prepend — Characters that attach to the following character (GB9b)."
+          ]
+        },
+        {
+          "name": "RI",
+          "summary": [
+            "Regional_Indicator — U+1F1E6..U+1F1FF; paired into two-character flag clusters (GB12/GB13)."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Hangul Jamo & Syllables (contiguous L..T, and L..LVT for GB6)",
+      "entries": [
+        {
+          "name": "L",
+          "summary": [
+            "Hangul Leading Jamo — Forms Hangul syllable blocks (GB6)."
+          ]
+        },
+        {
+          "name": "V",
+          "summary": [
+            "Hangul Vowel Jamo — Forms Hangul syllable blocks (GB6/GB7)."
+          ]
+        },
+        {
+          "name": "LV",
+          "summary": [
+            "Hangul LV Syllable — Forms Hangul syllable blocks (GB6/GB7)."
+          ]
+        },
+        {
+          "name": "LVT",
+          "summary": [
+            "Hangul LVT Syllable — Forms Hangul syllable blocks (GB6/GB8)."
+          ]
+        },
+        {
+          "name": "T",
+          "summary": [
+            "Hangul Trailing Jamo — Forms Hangul syllable blocks (GB7/GB8)."
+          ]
+        }
+      ]
+    }
+  ]
+}

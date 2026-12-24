@@ -1,0 +1,365 @@
+{
+  "unicodeVersion": "18.0.0",
+  "groups": [
+    {
+      "comment": "Mandatory breaks, spaces, zero-width & combining marks (Non-tailorable: 0..3 = mandatory, 0..5 = !CanAttachCm, 6..7 = LB9 transparent)",
+      "entries": [
+        {
+          "name": "BK",
+          "summary": [
+            "Mandatory Break — Cause a line break (after).",
+            "Examples: VT, FF, LS, PS."
+          ]
+        },
+        {
+          "name": "CR",
+          "summary": [
+            "Carriage Return — Cause a line break (after), except between CR and LF.",
+            "Example: U+000D."
+          ]
+        },
+        {
+          "name": "LF",
+          "summary": [
+            "Line Feed — Cause a line break (after).",
+            "Example: U+000A."
+          ]
+        },
+        {
+          "name": "NL",
+          "summary": [
+            "Next Line — Cause a line break (after).",
+            "Example: U+0085 (NEL)."
+          ]
+        },
+        {
+          "name": "SP",
+          "summary": [
+            "Space — Enable indirect line breaks.",
+            "Example: U+0020 (SPACE)."
+          ]
+        },
+        {
+          "name": "ZW",
+          "summary": [
+            "Zero Width Space — Provide a break opportunity.",
+            "Example: U+200B (ZWSP)."
+          ]
+        },
+        {
+          "name": "ZWJ",
+          "summary": [
+            "Zero Width Joiner — Prohibit line breaks within joiner sequences.",
+            "Example: U+200D."
+          ]
+        },
+        {
+          "name": "CM",
+          "summary": [
+            "Combining Mark — Prohibit a line break between the character and the preceding character.",
+            "Examples: combining marks, control codes.",
+            "Also includes LB1-resolved SA with General_Category Mn or Mc."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Joiners, break opportunities & general punctuation (contiguous HY..HH for LB12a/LB20a/LB21a)",
+      "entries": [
+        {
+          "name": "WJ",
+          "summary": [
+            "Word Joiner — Prohibit line breaks before and after.",
+            "Example: U+2060 (WJ)."
+          ]
+        },
+        {
+          "name": "GL",
+          "summary": [
+            "Non-breaking (\"Glue\") — Prohibit line breaks before and after.",
+            "Examples: CGJ, NBSP, ZWNBSP."
+          ]
+        },
+        {
+          "name": "BA",
+          "summary": [
+            "Break After — Generally provide a line break opportunity after the character.",
+            "Examples: spaces, hyphens."
+          ]
+        },
+        {
+          "name": "BB",
+          "summary": [
+            "Break Before — Generally provide a line break opportunity before the character.",
+            "Example: punctuation used in dictionaries."
+          ]
+        },
+        {
+          "name": "B2",
+          "summary": [
+            "Break Opportunity Before and After — Provide a line break opportunity before and after the character.",
+            "Example: em dash."
+          ]
+        },
+        {
+          "name": "HY",
+          "summary": [
+            "Hyphen — Provide a line break opportunity after the character, except in numeric context.",
+            "Example: U+002D (HYPHEN-MINUS)."
+          ]
+        },
+        {
+          "name": "HH",
+          "summary": [
+            "Unambiguous Hyphen — Provide a line break opportunity after the character, except at the start of a word or in Hebrew context.",
+            "Examples: U+00AD (SOFT HYPHEN), U+2010 (HYPHEN), U+05BE (MAQAF)."
+          ]
+        },
+        {
+          "name": "IN",
+          "summary": [
+            "Inseparable — Allow only indirect line breaks between pairs.",
+            "Example: leaders."
+          ]
+        },
+        {
+          "name": "NS",
+          "summary": [
+            "Nonstarter — Allow only indirect line breaks before.",
+            "Examples: \"‼\", \"‽\", \"⁇\", \"⁉\".",
+            "Also includes LB1-resolved CJ (Conditional Japanese Starter)."
+          ]
+        },
+        {
+          "name": "OP",
+          "summary": [
+            "Open Punctuation — Prohibit line breaks after.",
+            "Examples: \"(\", \"[\", opening brackets."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Closing punctuation, numeric separators & numeric context (CL..SY = LB13, CL..IS = LB15b followers, SY..PO = LB25)",
+      "entries": [
+        {
+          "name": "CL",
+          "summary": [
+            "Close Punctuation — Prohibit line breaks before.",
+            "Examples: closing brackets and punctuation other than CP."
+          ]
+        },
+        {
+          "name": "CP",
+          "summary": [
+            "Close Parenthesis — Prohibit line breaks before.",
+            "Examples: \")\", \"]\"."
+          ]
+        },
+        {
+          "name": "EX",
+          "summary": [
+            "Exclamation/Interrogation — Prohibit line breaks before.",
+            "Examples: \"!\", \"?\"."
+          ]
+        },
+        {
+          "name": "SY",
+          "summary": [
+            "Symbols Allowing Break After — Prevent a break before, and allow a break after.",
+            "Example: \"/\"."
+          ]
+        },
+        {
+          "name": "IS",
+          "summary": [
+            "Infix Numeric Separator — Prevent breaks after any and before numeric.",
+            "Examples: \".\", \",\"."
+          ]
+        },
+        {
+          "name": "NU",
+          "summary": [
+            "Numeric — Form numeric expressions for line breaking purposes.",
+            "Example: digits."
+          ]
+        },
+        {
+          "name": "PR",
+          "summary": [
+            "Prefix Numeric — Do not break in front of a numeric expression.",
+            "Examples: \"$\", \"£\", \"¥\"."
+          ]
+        },
+        {
+          "name": "PO",
+          "summary": [
+            "Postfix Numeric — Do not break following a numeric expression.",
+            "Examples: \"%\", \"¢\"."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Quotation marks (contiguous QU..QU_Pf)",
+      "entries": [
+        {
+          "name": "QU",
+          "summary": [
+            "Quotation — Act like they are opening, closing, or both.",
+            "Excludes General_Category Pi and Pf, which are split into <see cref=\"QU_Pi\"/> and <see cref=\"QU_Pf\"/>."
+          ]
+        },
+        {
+          "name": "QU_Pi",
+          "summary": [
+            "Quotation (Initial Punctuation) — Synthetic split of QU with General_Category Pi, used by LB15a and LB19."
+          ]
+        },
+        {
+          "name": "QU_Pf",
+          "summary": [
+            "Quotation (Final Punctuation) — Synthetic split of QU with General_Category Pf, used by LB15b and LB19."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Alphabetic & contingent break",
+      "entries": [
+        {
+          "name": "AL",
+          "summary": [
+            "Alphabetic — Are alphabetic characters or symbols that are used with alphabetic characters.",
+            "Also includes LB1-resolved AI, SG, XX, and non-mark SA."
+          ]
+        },
+        {
+          "name": "HL",
+          "summary": [
+            "Hebrew Letter — Do not break around a following hyphen; otherwise act as Alphabetic."
+          ]
+        },
+        {
+          "name": "CB",
+          "summary": [
+            "Contingent Break Opportunity — Provide a line break opportunity contingent on additional information.",
+            "Example: inline objects."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Korean (Hangul, contiguous JL..H3)",
+      "entries": [
+        {
+          "name": "JL",
+          "summary": [
+            "Hangul L Jamo — Form Korean syllable blocks.",
+            "Example: conjoining leading jamo."
+          ]
+        },
+        {
+          "name": "JV",
+          "summary": [
+            "Hangul V Jamo — Form Korean syllable blocks.",
+            "Example: conjoining vowel jamo."
+          ]
+        },
+        {
+          "name": "JT",
+          "summary": [
+            "Hangul T Jamo — Form Korean syllable blocks.",
+            "Example: conjoining trailing jamo."
+          ]
+        },
+        {
+          "name": "H2",
+          "summary": [
+            "Hangul LV Syllable — Form Korean syllable blocks."
+          ]
+        },
+        {
+          "name": "H3",
+          "summary": [
+            "Hangul LVT Syllable — Form Korean syllable blocks."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "National flags, ideographs & Emoji (contiguous ID..EM for LB23a)",
+      "entries": [
+        {
+          "name": "RI",
+          "summary": [
+            "Regional Indicator — Keep pairs together.",
+            "For pairs, break before and after other classes.",
+            "Example: REGIONAL INDICATOR SYMBOL LETTER A..Z."
+          ]
+        },
+        {
+          "name": "ID",
+          "summary": [
+            "Ideographic — Break before or after, except in some numeric context.",
+            "Example: ideographs."
+          ]
+        },
+        {
+          "name": "EB",
+          "summary": [
+            "Emoji Base — Do not break from following Emoji Modifier.",
+            "Example: all emoji allowing modifiers."
+          ]
+        },
+        {
+          "name": "EM",
+          "summary": [
+            "Emoji Modifier — Do not break from preceding Emoji Base.",
+            "Example: skin tone modifiers."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Brahmic scripts (LB28a)",
+      "entries": [
+        {
+          "name": "AK",
+          "summary": [
+            "Aksara — Form orthographic syllables in Brahmic scripts.",
+            "Example: consonants."
+          ]
+        },
+        {
+          "name": "AP",
+          "summary": [
+            "Aksara Pre-Base — Form orthographic syllables in Brahmic scripts.",
+            "Example: pre-base repha."
+          ]
+        },
+        {
+          "name": "AS",
+          "summary": [
+            "Aksara Start — Form orthographic syllables in Brahmic scripts.",
+            "Example: independent vowels."
+          ]
+        },
+        {
+          "name": "VI",
+          "summary": [
+            "Virama — Form orthographic syllables in Brahmic scripts.",
+            "Example: conjoining viramas."
+          ]
+        },
+        {
+          "name": "VF",
+          "summary": [
+            "Virama Final — Form orthographic syllables in Brahmic scripts.",
+            "Example: viramas for final consonants."
+          ]
+        }
+      ]
+    }
+  ]
+}

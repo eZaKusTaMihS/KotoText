@@ -1,0 +1,91 @@
+{
+  "unicodeVersion": "18.0.0",
+  "groups": [
+    {
+      "comment": "Default fallback (0 = Punctuation)",
+      "entries": [
+        {
+          "name": "Punctuation",
+          "summary": [
+            "Punctuation, non-emoji symbols, controls, format characters, and unassigned code points."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Breaks & horizontal whitespace",
+      "entries": [
+        {
+          "name": "LineBreak",
+          "summary": [
+            "UAX #14 mandatory line breaks (BK, CR, LF, NL: LF, VT, FF, CR, NEL, LS, PS)."
+          ]
+        },
+        {
+          "name": "Whitespace",
+          "summary": [
+            "Horizontal whitespace characters (U+0009 TAB and Unicode General_Category=Zs space separators)."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Word-forming characters & scripts (contiguous Hiragana..KanaExtend for Japanese kana handling)",
+      "entries": [
+        {
+          "name": "Word",
+          "summary": [
+            "General word-forming characters (letters, numbers, connector punctuation such as '_', and combining marks) outside Han/Kana/Hangul scripts."
+          ]
+        },
+        {
+          "name": "Ideograph",
+          "summary": [
+            "Han ideographs and Han numeric/iteration marks (word-forming characters with Script=Han or Script_Extensions=Hani)."
+          ]
+        },
+        {
+          "name": "Hiragana",
+          "summary": [
+            "Hiragana letters and iteration marks (word-forming characters with Script=Hiragana)."
+          ]
+        },
+        {
+          "name": "Katakana",
+          "summary": [
+            "Katakana letters and iteration marks (word-forming characters with Script=Katakana)."
+          ]
+        },
+        {
+          "name": "KanaExtend",
+          "summary": [
+            "Shared Hiragana/Katakana extenders (word-forming characters with Script_Extensions={Hira, Kana}, such as U+30FC prolonged sound mark)."
+          ]
+        },
+        {
+          "name": "Hangul",
+          "summary": [
+            "Hangul syllables, conjoining Jamo, compatibility Jamo, and halfwidth Hangul letters (word-forming characters with Script=Hangul)."
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Pictographic & inline object atoms",
+      "entries": [
+        {
+          "name": "Emoji",
+          "summary": [
+            "Pictographic emoji symbols (Extended_Pictographic with General_Category=So) and Regional_Indicator flag symbols."
+          ]
+        },
+        {
+          "name": "Object",
+          "summary": [
+            "Inline object replacement placeholder (U+FFFC)."
+          ]
+        }
+      ]
+    }
+  ]
+}

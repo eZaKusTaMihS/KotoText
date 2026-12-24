@@ -1,3 +1,5 @@
 <Project>
-    <!--114514-->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
 </Project>
