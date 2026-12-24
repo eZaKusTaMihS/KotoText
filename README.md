@@ -6,6 +6,8 @@
 
 Pure C# text layout and editing kernel for .NET 10, built for custom game engines, self-drawn GUIs, and interactive editors that bring their own font rasterizer and renderer.
 
+![KotoText Showcase](https://raw.githubusercontent.com/eZaKusTaMihS/KotoText/master/assets/showcase.gif)
+
 ## Core Features
 - **Zero dependencies and Trim & NativeAOT ready.** Depends only on the .NET BCL, with no reflection or runtime code generation.
 - **Bundled Unicode 18.0.0 data.** Grapheme, line-break, and word-boundary tables are compiled in, so results don't change with the host's ICU version.
