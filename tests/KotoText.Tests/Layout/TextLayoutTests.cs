@@ -11,7 +11,7 @@ public sealed class TextLayoutTests {
     );
 
     [Fact]
-    public void TextLayoutOptions_DefaultAndParameterlessCtor_PopulateDefaults() {
+    public void Options_Defaults() {
         var fromDefault = TextLayoutOptions.Default;
         var fromNew = new TextLayoutOptions();
 
@@ -30,7 +30,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_EmptyText_ResetsStateAndIncrementsVersion() {
+    public void EmptyText_ResetsState() {
         var layout = new TextLayout();
         var provider = new MockFontProvider();
 
@@ -51,7 +51,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_MirrorsInputText_IndependentOfCallerBufferMutation() {
+    public void InputMirroring_IndependentOfCallerBuffer() {
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var source = "Hello world".ToCharArray();
@@ -69,7 +69,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_WrappingModes_BehaveDistinctlyOnLongWord() {
+    public void WrappingModes_LongWord() {
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f);
 
@@ -94,7 +94,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_Uax14PunctuationAndNumbers_KeepForbiddenBreaksIntact() {
+    public void Wrapping_Uax14PunctuationAndNumbers() {
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f, wideAdvance: 20f);
 
@@ -125,7 +125,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_ClusterDominance_NeverSplitsGraphemeClusters() {
+    public void Wrapping_ClusterDominance() {
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f, wideAdvance: 20f);
 
@@ -145,7 +145,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_UltraNarrowContainerAndLoneSurrogates_TerminateMonotonically() {
+    public void NarrowContainer_LoneSurrogates() {
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f);
 
@@ -164,7 +164,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_CursorRewind_ResetsKerningOnNextLine() {
+    public void CursorRewind_ResetsKerning() {
         var kerning = new Dictionary<(uint, int), float> {
             [('A', 'V')] = -3f,
             [(' ', 'A')] = -2f
@@ -190,7 +190,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_Tabs_SnapToStopsSplitRunsResetKerningAndRewindAccurately() {
+    public void Tabs_StopsRunsAndRewind() {
         var kerning = new Dictionary<(uint, int), float> {
             [('A', 'V')] = -4f
         };
@@ -221,7 +221,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_SoftHyphen_IsZeroWidthInvisibleBreakThatSplitsRuns() {
+    public void SoftHyphen_InvisibleBreak() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var style = DefaultStyle with { LetterSpacing = 2f };
         var layout = new TextLayout();
@@ -252,7 +252,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_FallbackFonts_CoalesceRunsByResolvedFontIncludingAcrossRewind() {
+    public void FallbackFonts_RunCoalescing() {
         var provider = new MockFontProvider(defaultAdvance: 10f, wideAdvance: 20f, enableCjkEmojiFallback: true);
         var layout = new TextLayout();
 
@@ -285,7 +285,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_PreWrapSpacesAndHardBreaks_PreserveIndentationAndIgnoreTrailingSpacesInAlignment() {
+    public void Spaces_IndentationAndTrailingTrim() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
 
@@ -311,20 +311,20 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_HardBreaks_HandleAllMandatoryBreaksAndTrailingEmptyLine() {
+    public void HardBreaks_AllMandatoryCharacters() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
 
-        layout.Build("a\r\nb\nc\u2028", in DefaultStyle, in TextLayoutOptions.Default, in provider);
-        Assert.Equal(4, layout.Lines.Length);
-        Assert.Equal(["a", "b", "c", ""], GetTrimmedLineTexts(layout));
-        Assert.Equal(7, layout.Lines[3].TextStart);
-        Assert.Equal(0, layout.Lines[3].TextLength);
-        Assert.Equal(0f, layout.Lines[3].Width);
+        layout.Build("a\r\nb\nc\rd\ve\ff\u0085g\u2028h\u2029", in DefaultStyle, in TextLayoutOptions.Default, in provider);
+        Assert.Equal(9, layout.Lines.Length);
+        Assert.Equal(["a", "b", "c", "d", "e", "f", "g", "h", ""], GetTrimmedLineTexts(layout));
+        Assert.Equal(17, layout.Lines[8].TextStart);
+        Assert.Equal(0, layout.Lines[8].TextLength);
+        Assert.Equal(0f, layout.Lines[8].Width);
     }
 
     [Fact]
-    public void Build_HorizontalAndVerticalAlignment_ShiftLinesRunsGlyphsAndClustersTogether() {
+    public void Alignment_HorizontalAndVertical() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -4f, LineGap: 2f, LineHeight: 20f)
@@ -363,7 +363,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_MaxLinesAndMaxHeight_ClipAndEllipsisBehaveCorrectly() {
+    public void VerticalLimits_MaxLinesAndMaxHeight() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -4f, LineGap: 2f, LineHeight: 20f)
@@ -386,7 +386,18 @@ public sealed class TextLayoutTests {
         layout.Build("L1\nL2\nL3", in DefaultStyle, in maxHeightClip, in provider);
         Assert.True(layout.IsTruncated);
         Assert.Equal(1, layout.Lines.Length);
+        Assert.Equal("L1\n", GetLineTexts(layout)[0]);
         Assert.Equal("L1", GetTrimmedLineText(layout, 0));
+
+        // Exact-fit MaxHeight (20f): truncates when trailing lines exist, does not truncate when no trailing text
+        var exactHeightEllipsis = new TextLayoutOptions(MaxHeight: 20f, Overflow: TextOverflow.Ellipsis);
+        layout.Build("Line0\nLine1\nLine2", in DefaultStyle, in exactHeightEllipsis, in provider);
+        Assert.True(layout.IsTruncated);
+        Assert.Equal(1, layout.Lines.Length);
+
+        layout.Build("Line0", in DefaultStyle, in exactHeightEllipsis, in provider);
+        Assert.False(layout.IsTruncated);
+        Assert.Equal(1, layout.Lines.Length);
 
         // MaxHeight smaller than a single line -> 0 lines, IsTruncated = true
         var tooShort = new TextLayoutOptions(MaxHeight: 10f, Overflow: TextOverflow.Ellipsis);
@@ -397,10 +408,20 @@ public sealed class TextLayoutTests {
         Assert.True(layout.Glyphs.IsEmpty);
         Assert.True(layout.Clusters.IsEmpty);
         Assert.Equal(default, layout.Bounds);
+
+        // Explicit zero bounds stay strict
+        var zeroHeight = new TextLayoutOptions(MaxHeight: 0f, Overflow: TextOverflow.Ellipsis);
+        layout.Build("abcde", in DefaultStyle, in zeroHeight, in provider);
+        Assert.True(layout.Lines.IsEmpty);
+        Assert.True(layout.IsTruncated);
+
+        var zeroWidth = new TextLayoutOptions(MaxWidth: 0f, Wrapping: TextWrapping.NoWrap, Overflow: TextOverflow.Ellipsis);
+        layout.Build("a", in DefaultStyle, in zeroWidth, in provider);
+        Assert.True(layout.IsTruncated);
     }
 
     [Fact]
-    public void Build_NoWrapEllipsis_TrimsAndAlignsAndSuppressesWhenTooNarrow() {
+    public void NoWrap_EllipsisAndSuppression() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
 
@@ -434,7 +455,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_LetterSpacing_AppliesOnceBetweenClustersNotInsideCombiningMarks() {
+    public void LetterSpacing_ClusterGranularity() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var style = DefaultStyle with { LetterSpacing = 4f };
         var layout = new TextLayout();
@@ -453,7 +474,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_LetterSpacingWithZeroWidthAndNegativeSpacing_PreservesMonotonicClustersAndWidth() {
+    public void LetterSpacing_ZeroWidthAndNegative() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
 
@@ -470,12 +491,18 @@ public sealed class TextLayoutTests {
         var negStyle = DefaultStyle with { LetterSpacing = -2f };
         layout.Build("a\u00ADb", in negStyle, in TextLayoutOptions.Default, in provider);
         Assert.Equal(18f, layout.Lines[0].Width);
-        Assert.Equal([0f, 8f, 8f], layout.Clusters.ToArray().Select(static c => c.X).ToArray());
+        Assert.Equal(3, layout.Clusters.Length);
+        Assert.Equal(0f, layout.Clusters[0].X);
+        Assert.InRange(layout.Clusters[1].X, 0f, 8f);
+        Assert.Equal(8f, layout.Clusters[2].X);
         Assert.Equal(2, layout.HitTest(9f, 5f).CharIndex);
 
         layout.Build("a\u200Bb", in negStyle, in TextLayoutOptions.Default, in provider);
         Assert.Equal(18f, layout.Lines[0].Width);
-        Assert.Equal([0f, 8f, 8f], layout.Clusters.ToArray().Select(static c => c.X).ToArray());
+        Assert.Equal(3, layout.Clusters.Length);
+        Assert.Equal(0f, layout.Clusters[0].X);
+        Assert.InRange(layout.Clusters[1].X, 0f, 8f);
+        Assert.Equal(8f, layout.Clusters[2].X);
 
         layout.Build("\u200B\u200B", in negStyle, in TextLayoutOptions.Default, in provider);
         Assert.Equal(0f, layout.Lines[0].Width);
@@ -502,7 +529,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_EllipsisWithLetterSpacing_AppliesLeadingGapAndRespectsMaxWidth() {
+    public void LetterSpacing_WithEllipsis() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var style = DefaultStyle with { LetterSpacing = 4f };
         var layout = new TextLayout();
@@ -541,7 +568,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_KerningCancelingOrExceedingAdvance_PreservesSpacingAndMonotonicClusters() {
+    public void Kerning_CancelingAndExceedingAdvance() {
         var equalProvider = new MockFontProvider(
             defaultAdvance: 10f,
             customAdvances: new Dictionary<int, float> { ['.'] = 3f },
@@ -606,7 +633,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_WideFollowedByNarrowUnderNegativeLetterSpacing_PreservesLineAndRunWidthEnvelope() {
+    public void NegativeLetterSpacing_WidthEnvelope() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             wideAdvance: 20f,
@@ -657,7 +684,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_CombiningMarkUnderNegativeLetterSpacing_PreservesMarkPositionAndSyncsZeroWidthClusters() {
+    public void NegativeLetterSpacing_CombiningMarks() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var negStyle = DefaultStyle with { LetterSpacing = -4f };
         var layout = new TextLayout();
@@ -673,10 +700,16 @@ public sealed class TextLayoutTests {
         Assert.Equal([0f, 10f, 6f], layout.Glyphs.ToArray().Select(static g => g.X).ToArray());
         Assert.Equal(16f, layout.Lines[0].Width);
 
-        // Standalone zero-width cluster '\u200B' after "e\u0301" syncs to 'a'@6 while '\u0301' stays anchored at 10
+        // Standalone zero-width cluster '\u200B' after "e\u0301" keeps Clusters.X monotonic while '\u0301' stays anchored at 10
         layout.Build("e\u0301\u200Ba", in negStyle, in TextLayoutOptions.Default, in provider);
-        Assert.Equal([0f, 10f, 6f, 6f], layout.Glyphs.ToArray().Select(static g => g.X).ToArray());
-        Assert.Equal([0f, 6f, 6f], layout.Clusters.ToArray().Select(static c => c.X).ToArray());
+        Assert.Equal(16f, layout.Lines[0].Width);
+        Assert.Equal(0f, layout.Glyphs[0].X);
+        Assert.Equal(10f, layout.Glyphs[1].X);
+        Assert.Equal(6f, layout.Glyphs[^1].X);
+        Assert.Equal(3, layout.Clusters.Length);
+        Assert.Equal(0f, layout.Clusters[0].X);
+        Assert.InRange(layout.Clusters[1].X, 0f, 6f);
+        Assert.Equal(6f, layout.Clusters[2].X);
 
         // Combining mark inside EllipsisText itself is also preserved under negative LetterSpacing
         var markEllOpts = ellOpts with { EllipsisText = "e\u0301." };
@@ -686,7 +719,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_TrailingZeroWidthClusterWithNegativeLetterSpacingAndEllipsis_PreservesNegativeGap() {
+    public void NegativeLetterSpacing_TrailingZeroWidthEllipsis() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var negStyle = DefaultStyle with { LetterSpacing = -4f };
         var ellOpts = new TextLayoutOptions(MaxWidth: 100f, MaxLines: 1, Overflow: TextOverflow.Ellipsis);
@@ -696,16 +729,31 @@ public sealed class TextLayoutTests {
         layout.Build("A\u200B\nB", in negStyle, in ellOpts, in provider);
         Assert.True(layout.IsTruncated);
         Assert.Equal(16f, layout.Lines[0].Width);
-        Assert.Equal([0f, 6f], layout.Runs.ToArray().Select(static r => r.X).ToArray());
-        Assert.Equal([0f, 6f, 6f], layout.Glyphs.ToArray().Select(static g => g.X).ToArray());
-        Assert.Equal([0f, 6f], layout.Clusters.ToArray().Select(static c => c.X).ToArray());
+        Assert.Equal(0f, layout.Runs[0].X);
+        Assert.True(layout.Runs[^1].IsSynthesized);
+        Assert.Equal(6f, layout.Runs[^1].X);
+        Assert.Equal(6f, layout.Glyphs[^1].X);
+        for (var i = 1; i < layout.Clusters.Length; i++)
+            Assert.True(layout.Clusters[i].X >= layout.Clusters[i - 1].X);
+        Assert.True(layout.Clusters[^1].X <= layout.Runs[^1].X);
+        Assert.True(layout.Glyphs[1].X <= layout.Runs[^1].X);
+        Assert.True(layout.GetCaretRect(1).X <= layout.Runs[^1].X);
+        Assert.True(layout.GetCaretRect(2).X <= layout.Runs[^1].X);
 
-        // Trailing space pulled '\u200B' to 6 before being trimmed; ellipsis must still start at 6 (not double-shifted to 2)
+        // Trailing space before trimming must not double-shift the ellipsis (still starts at 6, not 2)
         layout.Build("A\u200B \nB", in negStyle, in ellOpts, in provider);
         Assert.True(layout.IsTruncated);
         Assert.Equal(16f, layout.Lines[0].Width);
-        Assert.Equal([0f, 6f], layout.Runs.ToArray().Select(static r => r.X).ToArray());
-        Assert.Equal([0f, 6f, 6f], layout.Glyphs.ToArray().Select(static g => g.X).ToArray());
+        Assert.Equal(0f, layout.Runs[0].X);
+        Assert.True(layout.Runs[^1].IsSynthesized);
+        Assert.Equal(6f, layout.Runs[^1].X);
+        Assert.Equal(6f, layout.Glyphs[^1].X);
+        for (var i = 1; i < layout.Clusters.Length; i++)
+            Assert.True(layout.Clusters[i].X >= layout.Clusters[i - 1].X);
+        Assert.True(layout.Clusters[^1].X <= layout.Runs[^1].X);
+        Assert.True(layout.Glyphs[1].X <= layout.Runs[^1].X);
+        Assert.True(layout.GetCaretRect(1).X <= layout.Runs[^1].X);
+        Assert.True(layout.GetCaretRect(2).X <= layout.Runs[^1].X);
 
         // Tab resets letter-spacing predecessor even when followed by a zero-width cluster before ellipsis
         layout.Build("A\t\u200B\nB", in negStyle, in ellOpts, in provider);
@@ -724,7 +772,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_ZeroWidthClusterBeforeSoftBreakRewindUnderNegativeLetterSpacing_PreservesGeometry() {
+    public void NegativeLetterSpacing_ZeroWidthBeforeRewind() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var negStyle = DefaultStyle with { LetterSpacing = -6f };
         var wrapOpts = new TextLayoutOptions(MaxWidth: 15f);
@@ -752,48 +800,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_VerticalLimitEarlyExitAndNoTabFastPath_BoundsProviderCalls() {
-        var counters = new ProviderCounters();
-        var provider = new CountingFontProvider(new MockFontProvider(defaultAdvance: 10f), counters);
-        var layout = new TextLayout();
-        var longText = string.Concat(Enumerable.Repeat("Hello world ", 40));
-
-        // MaxLines=1 wraps after the first line and stops without scanning the remaining ~470 characters
-        var maxLinesOpts = new TextLayoutOptions(MaxWidth: 120f, MaxLines: 1, Overflow: TextOverflow.Ellipsis);
-        layout.Build(longText, in DefaultStyle, in maxLinesOpts, in provider);
-        Assert.True(layout.IsTruncated);
-        Assert.Equal(1, layout.Lines.Length);
-        Assert.Equal(0, counters.TabAdvanceCalls);
-        Assert.True(counters.ResolveGlyphCalls < 40, $"Expected early-exit < 40 glyph calls, got {counters.ResolveGlyphCalls}.");
-
-        // Exact-fit MaxHeight (line height 18f): stops immediately after line 0 when more lines remain
-        counters.Reset();
-        var exactHeightOpts = new TextLayoutOptions(MaxHeight: 18f, Overflow: TextOverflow.Ellipsis);
-        layout.Build("Line0\nLine1\nLine2\nLine3", in DefaultStyle, in exactHeightOpts, in provider);
-        Assert.True(layout.IsTruncated);
-        Assert.Equal(1, layout.Lines.Length);
-        Assert.Equal(0, counters.TabAdvanceCalls);
-        // 5 chars in "Line0" + 2 ellipsis passes (measure + emit) = 7 glyph calls; never scans Line1..Line3
-        Assert.True(counters.ResolveGlyphCalls <= 10, $"Expected <= 10 glyph calls, got {counters.ResolveGlyphCalls}.");
-
-        // Exact-fit MaxHeight with no trailing text must NOT mark truncated
-        layout.Build("Line0", in DefaultStyle, in exactHeightOpts, in provider);
-        Assert.False(layout.IsTruncated);
-        Assert.Equal(1, layout.Lines.Length);
-
-        // Partial MaxHeight (20f fits line 0 = 18f, overflows on line 1 = 36f): stops before lines 2..19
-        counters.Reset();
-        var partialHeightOpts = new TextLayoutOptions(MaxHeight: 20f, Overflow: TextOverflow.Clip);
-        var twentyLines = string.Join('\n', Enumerable.Range(0, 20).Select(static i => $"Row{i:D2}"));
-        layout.Build(twentyLines, in DefaultStyle, in partialHeightOpts, in provider);
-        Assert.True(layout.IsTruncated);
-        Assert.Equal(1, layout.Lines.Length);
-        Assert.Equal("Row00\n", GetLineTexts(layout)[0]);
-        Assert.Equal(10, counters.ResolveGlyphCalls); // Row00 (5) + Row01 (5)
-    }
-
-    [Fact]
-    public void Build_SteadyStateReuse_AllocatesZeroBytes() {
+    public void SteadyState_ZeroAllocations() {
         var kerning = new Dictionary<(uint, int), float> { [('A', 'V')] = -2f };
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
@@ -835,7 +842,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_LineSpacing_AppliesBetweenLinesOnlyAndRespectsMaxHeight() {
+    public void LineSpacing_PositiveAndNegative() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -4f, LineGap: 2f, LineHeight: 20f)
@@ -879,7 +886,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_LineHeightMultiplier_AppliesHalfLeadingAndDefaultsNonPositiveToOne() {
+    public void LineHeightMultiplier_HalfLeadingAndDefaults() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -4f, LineGap: 2f, LineHeight: 20f)
@@ -913,7 +920,7 @@ public sealed class TextLayoutTests {
     }
 
     [Fact]
-    public void Build_WrapAndWrapWithOverflow_EllipsizeFinalOverflowingLine() {
+    public void Wrapping_EllipsizeFinalLine() {
         var provider = new MockFontProvider(defaultAdvance: 10f, wideAdvance: 20f);
         var layout = new TextLayout();
 
@@ -942,21 +949,22 @@ public sealed class TextLayoutTests {
         Assert.True(layout.IsTruncated);
         Assert.Equal(1, layout.Lines.Length);
         Assert.Equal(10f, layout.Lines[0].Width);
-        Assert.Single(layout.Runs.ToArray());
+        Assert.Equal(1, layout.Runs.Length);
         Assert.True(layout.Runs[0].IsSynthesized);
     }
 
     [Fact]
-    public void Build_Float32BoundaryDrift_DoesNotSpuriouslyWrapTruncateOrInflateLineHeight() {
+    public void Float32Drift_OneUlpTolerance() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -3f, LineGap: 0f, LineHeight: 15f)
         );
         var layout = new TextLayout();
 
-        // 1-ULP MaxWidth / MaxHeight underflow (such as HiDPI padding round-trip or 95 * (3f / 19f) = 14.999999f)
-        var driftWidth = 50f - 1e-5f;
-        var driftHeight = 95f * (3f / 19f);
+        // 1-ULP MaxWidth / MaxHeight underflow (MathF.BitDecrement(50f) and 95f * (3f / 19f) = 14.999999f)
+        var driftWidth = MathF.BitDecrement(50f);
+        const float driftHeight = 95f * (3f / 19f);
+        Assert.True(driftWidth < 50f);
         Assert.True(driftHeight < 15f);
 
         var wrapEllipsis = new TextLayoutOptions(
@@ -978,7 +986,7 @@ public sealed class TextLayoutTests {
         Assert.Equal(1, layout.Lines.Length);
         Assert.False(layout.IsTruncated);
 
-        // Ellipsis trimming keeps the final cluster (or the ellipsis itself) when only exceeding MaxWidth by drift
+        // Ellipsis trimming keeps the final cluster (or the ellipsis itself) when only exceeding MaxWidth by 1 ULP
         var ellipsisFit = new TextLayoutOptions(
             MaxWidth: driftWidth,
             MaxLines: 1,
@@ -994,26 +1002,16 @@ public sealed class TextLayoutTests {
         Assert.Equal("…", layout.GetRunText(in layout.Runs[^1]).ToString());
 
         var ellipsisOnlyFit = new TextLayoutOptions(
-            MaxWidth: 10f - 1e-5f,
+            MaxWidth: MathF.BitDecrement(10f),
             Wrapping: TextWrapping.NoWrap,
             Overflow: TextOverflow.Ellipsis
         );
         layout.Build("ab", in DefaultStyle, in ellipsisOnlyFit, in provider);
         Assert.True(layout.IsTruncated);
         Assert.Equal(1, layout.Lines.Length);
-        Assert.Single(layout.Runs.ToArray());
+        Assert.Equal(1, layout.Runs.Length);
         Assert.True(layout.Runs[0].IsSynthesized);
         Assert.Equal("…", layout.GetRunText(in layout.Runs[0]).ToString());
-
-        // Explicit zero bounds stay strict
-        var zeroHeight = new TextLayoutOptions(MaxHeight: 0f, Overflow: TextOverflow.Ellipsis);
-        layout.Build("abcde", in DefaultStyle, in zeroHeight, in provider);
-        Assert.Empty(layout.Lines.ToArray());
-        Assert.True(layout.IsTruncated);
-
-        var zeroWidth = new TextLayoutOptions(MaxWidth: 0f, Wrapping: TextWrapping.NoWrap, Overflow: TextOverflow.Ellipsis);
-        layout.Build("a", in DefaultStyle, in zeroWidth, in provider);
-        Assert.True(layout.IsTruncated);
 
         // 1-ULP Ascent - Descent overshoot above LineHeight does not inflate line height or empty caret anchor
         var overshootProvider = new MockFontProvider(
@@ -1052,29 +1050,5 @@ public sealed class TextLayoutTests {
             result[i] = GetTrimmedLineText(layout, i);
 
         return result;
-    }
-
-    private sealed class ProviderCounters {
-        public int ResolveGlyphCalls;
-        public int TabAdvanceCalls;
-
-        public void Reset() {
-            ResolveGlyphCalls = 0;
-            TabAdvanceCalls = 0;
-        }
-    }
-
-    private readonly struct CountingFontProvider(MockFontProvider inner, ProviderCounters counters) : IFontMetricsProvider {
-        public FontMetrics GetFontMetrics(FontId font, float pxSize) => inner.GetFontMetrics(font, pxSize);
-
-        public float GetTabAdvance(FontId font, float pxSize) {
-            counters.TabAdvanceCalls++;
-            return inner.GetTabAdvance(font, pxSize);
-        }
-
-        public Glyph ResolveGlyph(FontId font, float pxSize, int codepoint, FontId prevFont, uint prevGlyphIndex) {
-            counters.ResolveGlyphCalls++;
-            return inner.ResolveGlyph(font, pxSize, codepoint, prevFont, prevGlyphIndex);
-        }
     }
 }

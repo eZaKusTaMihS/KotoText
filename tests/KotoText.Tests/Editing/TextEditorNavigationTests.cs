@@ -6,7 +6,7 @@ public sealed class TextEditorNavigationTests {
     private static readonly TextStyle Style16 = new(FontId.Default, 16f, new TextColor(255, 255, 255, 255));
 
     [Fact]
-    public void MoveLeftRight_ClustersWordsSelectionCollapseAndLoneSurrogates() {
+    public void MoveLeftRight_ClustersAndWords() {
         var editor = new TextEditorState();
         editor.SetText("hi 👨‍👩‍👧‍👦 go");
         var v0 = editor.Version;
@@ -56,7 +56,7 @@ public sealed class TextEditorNavigationTests {
     }
 
     [Fact]
-    public void MoveLineStartAndEnd_HandlesHardBreaksTrailingSpacesAndSoftWraps() {
+    public void MoveLineStartEnd_BreaksAndSoftWraps() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState();
@@ -67,10 +67,10 @@ public sealed class TextEditorNavigationTests {
 
         editor.SetSelection(1, 1);
         Assert.True(editor.MoveLineEnd(layout));
-        Assert.Equal(TextSelection.Collapsed(4, CaretAffinity.Downstream), editor.Selection); // after spaces, before \r\n
+        Assert.Equal(TextSelection.Collapsed(4), editor.Selection); // after spaces, before \r\n
 
         Assert.True(editor.MoveLineStart(layout));
-        Assert.Equal(TextSelection.Collapsed(0, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(0), editor.Selection);
 
         // Soft wrap: "Hello world" at MaxWidth=60 -> Line 0: "Hello " (0..6), Line 1: "world" (6..11)
         var wrapOpts = new TextLayoutOptions(MaxWidth: 60f);
@@ -83,18 +83,18 @@ public sealed class TextEditorNavigationTests {
 
         // MoveLineStart from Upstream end of line 0 returns to start of line 0
         Assert.True(editor.MoveLineStart(layout));
-        Assert.Equal(TextSelection.Collapsed(0, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(0), editor.Selection);
 
         // On line 1, MoveLineStart lands on 6 Downstream and MoveLineEnd lands on 11 Downstream
         editor.SetSelection(8, 8);
         Assert.True(editor.MoveLineStart(layout));
-        Assert.Equal(TextSelection.Collapsed(6, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(6), editor.Selection);
         Assert.True(editor.MoveLineEnd(layout));
-        Assert.Equal(TextSelection.Collapsed(11, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(11), editor.Selection);
     }
 
     [Fact]
-    public void MoveUpDown_PreservesPreferredXAcrossEmptyAndShortLines() {
+    public void MoveUpDown_PreservesPreferredX() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState();
@@ -138,11 +138,12 @@ public sealed class TextEditorNavigationTests {
         Assert.True(editor.MoveDown(layout));
         Assert.Equal(TextSelection.Collapsed(12, CaretAffinity.Upstream), editor.Selection);
         Assert.True(editor.MoveDown(layout));
-        Assert.Equal(TextSelection.Collapsed(18, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(18), editor.Selection);
     }
 
     [Fact]
-    public void MoveVertical_BoundaryNoOp_DoesNotPollutePreferredX() {
+    public void MoveUpDown_PreferredXEdgeCases() {
+        // Boundary no-ops and selection collapses must not carry over stale PreferredX.
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var leftOpts = new TextLayoutOptions(MaxWidth: 200f, HorizontalAlignment: TextHorizontalAlignment.Left);
@@ -240,7 +241,7 @@ public sealed class TextEditorNavigationTests {
         layout.Build(control.DisplayText, in Style16, in wrap60, in provider);
         control.SetSelection(12, 6, CaretAffinity.Upstream);
         Assert.True(control.MoveUp(layout));
-        Assert.Equal(TextSelection.Collapsed(0, CaretAffinity.Downstream), control.Selection);
+        Assert.Equal(TextSelection.Collapsed(0), control.Selection);
 
         editor.SetText(wrappedThreeLines);
         editor.SetSelection(12, 12, CaretAffinity.Upstream); // Line 1 end, X=60
@@ -248,11 +249,11 @@ public sealed class TextEditorNavigationTests {
         Assert.True(editor.MoveUp(layout)); // origin switches to (6, Downstream) (Line 1 start) -> Line 0 start
         Assert.Equal(control.Selection, editor.Selection);
 
-        control.SetSelection(6, 12, CaretAffinity.Downstream);
+        control.SetSelection(6, 12);
         Assert.True(control.MoveDown(layout));
-        Assert.Equal(TextSelection.Collapsed(18, CaretAffinity.Downstream), control.Selection);
+        Assert.Equal(TextSelection.Collapsed(18), control.Selection);
 
-        editor.SetSelection(6, 6, CaretAffinity.Downstream); // Line 1 start, X=0
+        editor.SetSelection(6, 6); // Line 1 start, X=0
         Assert.True(editor.MoveDown(layout, extendSelection: true)); // (6, 12, Downstream) with PreferredX=0
         Assert.True(editor.MoveDown(layout)); // origin switches to (12, Upstream) (Line 1 end) -> Line 2 end
         Assert.Equal(control.Selection, editor.Selection);
@@ -265,11 +266,11 @@ public sealed class TextEditorNavigationTests {
         Assert.True(editor.MoveDown(layout, extendSelection: true)); // Line 1 end -> (7, 14, Upstream), PreferredX=70
         Assert.Equal(new TextSelection(7, 14, CaretAffinity.Upstream), editor.Selection);
         Assert.True(editor.MoveDown(layout)); // origin stays (14, Upstream) on Line 1 -> Line 2 col 7 (index 21)
-        Assert.Equal(TextSelection.Collapsed(21, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(21), editor.Selection);
     }
 
     [Fact]
-    public void SelectAllWordLineAndPointHit_WorkAndHandleStaleOrNullLayout() {
+    public void SelectAndHitTest_StaleAndNullLayout() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState();
@@ -314,7 +315,8 @@ public sealed class TextEditorNavigationTests {
     }
 
     [Fact]
-    public void NavigationOperations_SteadyStateZeroAllocationsAndNeverBumpVersion() {
+    public void SteadyState_ZeroAllocations() {
+        // Navigation must allocate 0 B in steady state and leave Version unchanged.
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState();
@@ -353,7 +355,7 @@ public sealed class TextEditorNavigationTests {
     }
 
     [Fact]
-    public void MoveUpDown_NegativeLineSpacing_NavigatesAdjacentLines() {
+    public void MoveUpDown_NegativeLineSpacing() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(Ascent: 12f, Descent: -4f, LineGap: 2f, LineHeight: 20f)

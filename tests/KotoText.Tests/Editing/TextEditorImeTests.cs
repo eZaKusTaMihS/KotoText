@@ -6,7 +6,7 @@ public sealed class TextEditorImeTests {
     private static readonly TextStyle Style16 = new(FontId.Default, 16f, new TextColor(255, 255, 255, 255));
 
     [Fact]
-    public void UpdateAndCancelOverSelection_RestoresReplacedTextAndSelectionLosslessly() {
+    public void UpdateAndCancel_RestoresSelection() {
         var editor = new TextEditorState();
         editor.SetText("hello world!");
         editor.SetSelection(11, 6, CaretAffinity.Upstream); // reversed selection covering "world"
@@ -36,7 +36,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void EmptyUpdateCancelsAndSubsequentCommitReplacesRestoredSelection() {
+    public void EmptyUpdate_CancelsBeforeCommit() {
         // Models SDL3 / Windows event stream: Update("ni") -> Update("") -> Commit("你")
         var editor = new TextEditorState();
         editor.SetText("hello world");
@@ -61,7 +61,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void CommitComposition_PushesSingleNonCoalescingUndoReplacingPreCompositionSelection() {
+    public void Commit_PushesSingleNonCoalescingUndo() {
         var editor = new TextEditorState();
         editor.InsertText("a", timestampMs: 100);
         editor.InsertText("b", timestampMs: 150);
@@ -85,7 +85,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void CommitComposition_EmptyText_PreservesCollapsedAffinityAndDeletesNonEmptySelection() {
+    public void Commit_EmptyText() {
         var editor = new TextEditorState();
         editor.SetText("aaaaaabbbbbb");
         editor.InsertText("!", timestampMs: 50);
@@ -112,7 +112,7 @@ public sealed class TextEditorImeTests {
         Assert.True(editor.CommitComposition(ReadOnlySpan<char>.Empty, timestampMs: 200));
         Assert.False(editor.Composition.IsActive);
         Assert.Equal("aaaaaa", editor.DisplayText.ToString());
-        Assert.Equal(TextSelection.Collapsed(6, CaretAffinity.Downstream), editor.Selection);
+        Assert.Equal(TextSelection.Collapsed(6), editor.Selection);
         Assert.Equal(1, editor.UndoCount);
         Assert.Equal(0, editor.RedoCount);
 
@@ -136,7 +136,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void MaxLength_ExemptsPreeditAndEnforcesOnCommit() {
+    public void MaxLength_EnforcedOnCommitOnly() {
         var editor = new TextEditorState(new TextEditorOptions(
             SingleLine: true,
             MaxLength: 5,
@@ -179,7 +179,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void GetImeTargetRect_TracksTargetClauseAcrossSoftWrappedLines() {
+    public void GetImeTargetRect_TracksTargetClause() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var wrapOpts = new TextLayoutOptions(MaxWidth: 60f);
         var layout = new TextLayout();
@@ -192,14 +192,14 @@ public sealed class TextEditorImeTests {
         layout.Build(editor.DisplayText, in Style16, in wrapOpts, in provider);
 
         var targetRect = editor.GetImeTargetRect(layout);
-        var expectedLine2Rect = layout.GetCaretRect(3 + 5, CaretAffinity.Downstream);
+        var expectedLine2Rect = layout.GetCaretRect(3 + 5);
         Assert.Equal(expectedLine2Rect, targetRect);
         Assert.True(targetRect.Y > layout.Lines[0].Top);
 
         // When TargetLength == 0, anchors to Start + CursorOffset
         editor.UpdateComposition("bbbb cccc", cursorOffset: 2, targetStart: 5, targetLength: 0);
         layout.Build(editor.DisplayText, in Style16, in wrapOpts, in provider);
-        Assert.Equal(layout.GetCaretRect(3 + 2, CaretAffinity.Downstream), editor.GetImeTargetRect(layout));
+        Assert.Equal(layout.GetCaretRect(3 + 2), editor.GetImeTargetRect(layout));
 
         // When idle, returns current caret rect
         editor.CancelComposition();
@@ -209,7 +209,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void ActiveComposition_FailFastOnDisallowedMutationsAndNavigationWithoutCorruption() {
+    public void ActiveComposition_RejectsOtherOperations() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState();
@@ -225,11 +225,11 @@ public sealed class TextEditorImeTests {
         Assert.Throws<InvalidOperationException>(() => editor.Delete());
         Assert.Throws<InvalidOperationException>(() => editor.Undo());
         Assert.Throws<InvalidOperationException>(() => editor.Redo());
-        Assert.Throws<InvalidOperationException>(() => editor.BeginEditGroup());
-        Assert.Throws<InvalidOperationException>(() => editor.EndEditGroup());
+        Assert.Throws<InvalidOperationException>(editor.BeginEditGroup);
+        Assert.Throws<InvalidOperationException>(editor.EndEditGroup);
         Assert.Throws<InvalidOperationException>(() => editor.SetText("reset"));
-        Assert.Throws<InvalidOperationException>(() => editor.Clear());
-        Assert.Throws<InvalidOperationException>(() => editor.ClearUndoHistory());
+        Assert.Throws<InvalidOperationException>(editor.Clear);
+        Assert.Throws<InvalidOperationException>(editor.ClearUndoHistory);
         Assert.Throws<InvalidOperationException>(() => editor.MoveLeft());
         Assert.Throws<InvalidOperationException>(() => editor.MoveRight());
         Assert.Throws<InvalidOperationException>(() => editor.MoveUp(layout));
@@ -257,7 +257,7 @@ public sealed class TextEditorImeTests {
     }
 
     [Fact]
-    public void ImeLifecycleAndTargetRect_SteadyStateZeroAllocations() {
+    public void SteadyState_ZeroAllocations() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var layout = new TextLayout();
         var editor = new TextEditorState(new TextEditorOptions(MaxUndoSteps: 16, MaxUndoCharBudget: 128));

@@ -26,18 +26,4 @@ internal static partial class GraphemeBreakTable {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GraphemeBreakClass LookupClass(int codepoint) =>
         GraphemeBreakEntry.GetClass(LookupRaw(codepoint));
-
-    /// <summary>
-    /// Looks up the <see cref="IndicConjunctBreak"/> (<c>InCB</c>) value for <paramref name="codepoint"/> (used by GB9c).
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IndicConjunctBreak LookupIndicConjunctBreak(int codepoint) =>
-        GraphemeBreakEntry.GetIndicConjunctBreak(LookupRaw(codepoint));
-
-    /// <summary>
-    /// Returns whether <paramref name="codepoint"/> has the <c>Extended_Pictographic</c> property (used by GB11).
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsExtendedPictographic(int codepoint) =>
-        GraphemeBreakEntry.IsExtendedPictographic(LookupRaw(codepoint));
 }

@@ -70,8 +70,7 @@ internal static class FuzzSupport {
             return CollectClusterBoundaries(text);
         var boundaries = new HashSet<int> { 0 };
         var segStart = 0;
-        for (var i = 0; i < inlineIndices.Count; i++) {
-            var inlinePos = inlineIndices[i];
+        foreach (var inlinePos in inlineIndices) {
             if (inlinePos > segStart)
                 AddSegmentBoundaries(text[segStart..inlinePos], segStart, boundaries);
             boundaries.Add(inlinePos);

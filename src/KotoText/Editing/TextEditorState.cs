@@ -189,22 +189,13 @@ public sealed partial class TextEditorState {
     ) {
         if (input.IsEmpty)
             return ReadOnlySpan<char>.Empty;
-        var usedScratch = false;
-        if (input.Overlaps(_text.AsSpan())) {
+        if (Options.SingleLine && input.ContainsAny(LineBreakTable.MandatoryBreaks)) {
+            _scratch.Clear();
+            AppendWithoutBreaks(input, ref _scratch);
+            input = _scratch.AsReadOnlySpan();
+        } else if (input.Overlaps(_text.AsSpan())) {
             _scratch.Clear();
             _scratch.Append(input);
-            input = _scratch.AsReadOnlySpan();
-            usedScratch = true;
-        }
-
-        if (Options.SingleLine && input.ContainsAny(LineBreakTable.MandatoryBreaks)) {
-            if (usedScratch) {
-                StripMandatoryBreaks(ref _scratch);
-            } else {
-                _scratch.Clear();
-                AppendWithoutBreaks(input, ref _scratch);
-            }
-
             input = _scratch.AsReadOnlySpan();
         }
 
@@ -299,18 +290,6 @@ public sealed partial class TextEditorState {
             return false;
         var len = GraphemeUtils.GetNextClusterLength(span, 0);
         return len == span.Length && !LineBreakTable.IsMandatoryBreak(span[0]);
-    }
-
-    private static void StripMandatoryBreaks(ref ValueBuffer<char> buffer) {
-        var span = buffer.AsSpan();
-        var write = 0;
-        for (var read = 0; read < span.Length; read++) {
-            var ch = span[read];
-            if (!LineBreakTable.IsMandatoryBreak(ch))
-                span[write++] = ch;
-        }
-
-        buffer.Truncate(write);
     }
 
     private static ReadOnlySpan<char> TrimForSurrogateSplits(

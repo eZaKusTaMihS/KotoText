@@ -10,7 +10,7 @@ public sealed class GraphemeBreakConformanceTests {
     private const int TotalCaseNum = 853; // Keep in sync with Data/GraphemeBreakTest.txt
 
     [Fact]
-    public void Uax29_OfficialGraphemeBreakTest() {
+    public void Uax29_OfficialTestCases() {
         var path = Path.Combine(AppContext.BaseDirectory, "Data", "GraphemeBreakTest.txt");
         Assert.True(File.Exists(path), $"Missing Unicode test data: {path}");
 
@@ -64,20 +64,6 @@ public sealed class GraphemeBreakConformanceTests {
                 }
                 backPos = prev;
             }
-
-            // IsGuaranteedBoundary must never claim a break inside a cluster
-            for (var c = 0; c + 1 < expected.Count; c++) {
-                for (var idx = expected[c] + 1; idx < expected[c + 1]; idx++) {
-                    if (GraphemeUtils.IsGuaranteedBoundary(span, idx)) {
-                        failedCases++;
-                        if (failures.Count < 15) {
-                            failures.Add(
-                                $"Line {lineNumber} (IsGuaranteedBoundary false positive @ {idx})\n    {line.Trim()}");
-                        }
-                        break;
-                    }
-                }
-            }
         }
 
         Assert.Equal(TotalCaseNum, totalCases);
@@ -86,7 +72,7 @@ public sealed class GraphemeBreakConformanceTests {
     }
 
     [Fact]
-    public void GraphemeUtils_BoundaryClamping_ReturnsExpectedIndices() {
+    public void BoundaryClamping() {
         var empty = ReadOnlySpan<char>.Empty;
         Assert.Equal(0, GraphemeUtils.GetNextClusterLength(empty, 0));
         Assert.Equal(0, GraphemeUtils.GetNextClusterLength(empty, -1));
@@ -125,35 +111,52 @@ public sealed class GraphemeBreakConformanceTests {
     }
 
     [Fact]
-    public void GraphemeUtils_Gb9cAndGb11GuaranteedBoundary_DistinguishesTrueAndFalseMatches() {
-        // GB9c: InCB=Extend* without preceding InCB=Linker guarantees a break before Consonant
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\u0915\u093C\u0915".AsSpan(), 2));
-        Assert.Equal(2, GraphemeUtils.GetPrevClusterStart("\u0915\u093C\u0915".AsSpan(), 3));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\u0308\u0915".AsSpan(), 1));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\u0915\u200D\u0915".AsSpan(), 2));
+    public void Gb9cAndGb11_ForwardAndBackward() {
+        (string Text, int[] ExpectedBoundaries)[] cases = [
+            // GB9c: InCB=Extend* without preceding InCB=Linker breaks before Consonant
+            ("\u0915\u093C\u0915", [0, 2, 3]),
+            ("\u0308\u0915", [0, 1, 2]),
+            ("\u0915\u200D\u0915", [0, 2, 3]),
 
-        // GB9c: Preceding InCB=Linker joins across InCB=Extend* (including ZWJ)
-        Assert.False(GraphemeUtils.IsGuaranteedBoundary("\u0915\u094D\u093C\u0915".AsSpan(), 3));
-        Assert.Equal(0, GraphemeUtils.GetPrevClusterStart("\u0915\u094D\u093C\u0915".AsSpan(), 4));
-        Assert.False(GraphemeUtils.IsGuaranteedBoundary("\u094D\u0308\u0915".AsSpan(), 2));
-        Assert.Equal(0, GraphemeUtils.GetPrevClusterStart("\u094D\u0308\u0915".AsSpan(), 3));
-        Assert.False(GraphemeUtils.IsGuaranteedBoundary("\u0915\u094D\u200D\u0915".AsSpan(), 3));
-        Assert.Equal(0, GraphemeUtils.GetPrevClusterStart("\u0915\u094D\u200D\u0915".AsSpan(), 4));
+            // GB9c: Preceding InCB=Linker joins across InCB=Extend* (including ZWJ)
+            ("\u0915\u094D\u093C\u0915", [0, 4]),
+            ("\u094D\u0308\u0915", [0, 3]),
+            ("\u0915\u094D\u200D\u0915", [0, 4]),
 
-        // GB11: Consecutive ZWJ, leading ZWJ, non-ExtPict, or lone surrogate before ZWJ guarantees a break before ExtPict
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\u200D\u200D\U0001F600".AsSpan(), 4));
-        Assert.Equal(4, GraphemeUtils.GetPrevClusterStart("\U0001F600\u200D\u200D\U0001F600".AsSpan(), 6));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\u200D\u0301\u200D\U0001F600".AsSpan(), 5));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\u200D\U0001F600".AsSpan(), 1));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("a\u200D\U0001F600".AsSpan(), 2));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\uD83D\u200D\U0001F600".AsSpan(), 4));
-        Assert.True(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\uDE00\u200D\U0001F600".AsSpan(), 4));
+            // GB11: Consecutive ZWJ, leading ZWJ, non-ExtPict, or lone surrogate before ZWJ breaks before ExtPict
+            ("\U0001F600\u200D\u200D\U0001F600", [0, 4, 6]),
+            ("\U0001F600\u200D\u0301\u200D\U0001F600", [0, 5, 7]),
+            ("\u200D\U0001F600", [0, 1, 3]),
+            ("a\u200D\U0001F600", [0, 2, 4]),
+            ("\U0001F600\uD83D\u200D\U0001F600", [0, 2, 4, 6]),
+            ("\U0001F600\uDE00\u200D\U0001F600", [0, 2, 4, 6]),
 
-        // GB11: Extended_Pictographic Extend* ZWJ joins with following Extended_Pictographic (including supplementary Extend)
-        Assert.False(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\u0301\u200D\U0001F600".AsSpan(), 4));
-        Assert.Equal(0, GraphemeUtils.GetPrevClusterStart("\U0001F600\u0301\u200D\U0001F600".AsSpan(), 6));
-        Assert.False(GraphemeUtils.IsGuaranteedBoundary("\U0001F600\U0001F3FB\u200D\U0001F600".AsSpan(), 5));
-        Assert.Equal(0, GraphemeUtils.GetPrevClusterStart("\U0001F600\U0001F3FB\u200D\U0001F600".AsSpan(), 7));
+            // GB11: Extended_Pictographic Extend* ZWJ joins with following Extended_Pictographic (including supplementary Extend)
+            ("\U0001F600\u0301\u200D\U0001F600", [0, 6]),
+            ("\U0001F600\U0001F3FB\u200D\U0001F600", [0, 7])
+        ];
+
+        var forward = new List<int>(8);
+        foreach (var (text, expectedBoundaries) in cases) {
+            var span = text.AsSpan();
+            forward.Clear();
+            forward.Add(0);
+            var pos = 0;
+            while (pos < span.Length) {
+                var len = GraphemeUtils.GetNextClusterLength(span, pos);
+                Assert.True(len > 0 && pos + len <= span.Length);
+                pos += len;
+                forward.Add(pos);
+            }
+
+            Assert.Equal(expectedBoundaries, forward);
+
+            for (var c = 0; c + 1 < expectedBoundaries.Length; c++) {
+                int start = expectedBoundaries[c], end = expectedBoundaries[c + 1];
+                for (var i = start + 1; i <= end; i++)
+                    Assert.Equal(start, GraphemeUtils.GetPrevClusterStart(span, i));
+            }
+        }
     }
 
     [Theory]
@@ -162,7 +165,7 @@ public sealed class GraphemeBreakConformanceTests {
     [InlineData("reversed-pair", new ushort[] { 0xDC00, 0xD800 })]
     [InlineData("high-between-ascii", new ushort[] { 'a', 0xD800, 'b' })]
     [InlineData("high-plus-combining", new ushort[] { 0xD800, 0x0308 })]
-    public void GraphemeUtils_MalformedUtf16_MakesMonotonicProgress(string _, ushort[] codeUnits) {
+    public void MalformedUtf16_MonotonicProgress(string _, ushort[] codeUnits) {
         var chars = Array.ConvertAll(codeUnits, static u => (char)u);
         var span = chars.AsSpan();
         var boundaries = new List<int> { 0 };
@@ -185,7 +188,7 @@ public sealed class GraphemeBreakConformanceTests {
     }
 
     [Fact]
-    public void GraphemeUtils_ConcurrentCalls_AreThreadSafe() {
+    public void ConcurrentCalls_ThreadSafe() {
         // Multi-codepoint clusters that exercise all stateful rules (GB11 ZWJ emoji, GB9c Indic, GB12/13 flags).
         const string family = "\U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466"; // 👨‍👩‍👧‍👦 (11 chars)
         const string indic = "\u0915\u094D\u0924\u094D\u092F"; // क्त्य (5 chars)
@@ -210,7 +213,8 @@ public sealed class GraphemeBreakConformanceTests {
     }
 
     [Fact]
-    public void UnicodeUtilities_SteadyState_ZeroAllocations() {
+    public void SteadyState_ZeroAllocations() {
+        // Covers GraphemeUtils forward/backward scans and LineBreakEnumerator.
         const string sample = "Hello \U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466 \u0915\u094D\u0924 中文字素簇\r\nNext line -100%";
         var span = sample.AsSpan();
 
@@ -223,6 +227,7 @@ public sealed class GraphemeBreakConformanceTests {
 
         Assert.True(checksum > 0);
         Assert.Equal(0L, after - before);
+        return;
 
         static int RunPass(ReadOnlySpan<char> text) {
             var acc = 0;
@@ -279,15 +284,18 @@ public sealed class GraphemeBreakConformanceTests {
                 pos++;
             var token = data[start..pos];
 
-            if (token.Length == 1 && token[0] is NoBreakSign)
-                continue;
-            if (token.Length == 1 && token[0] is BreakSign) {
-                expectedBreaks.Add(builder.Length);
-                continue;
+            switch (token.Length) {
+                case 1 when token[0] is NoBreakSign:
+                    continue;
+                case 1 when token[0] is BreakSign:
+                    expectedBreaks.Add(builder.Length);
+                    continue;
+                default: {
+                    var cp = int.Parse(token, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    AppendCodepoint(builder, cp);
+                    break;
+                }
             }
-
-            var cp = int.Parse(token, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            AppendCodepoint(builder, cp);
         }
 
         return builder.Length > 0;

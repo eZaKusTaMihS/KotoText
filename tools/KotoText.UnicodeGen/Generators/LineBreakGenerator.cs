@@ -109,6 +109,13 @@ internal static class LineBreakGenerator {
                     $"Packed class value {cls} at U+{cp:X4} is out of enum range [0, {namesByValue.Length - 1}].");
             }
 
+            var isMandatory = namesByValue[cls] is "BK" or "CR" or "LF" or "NL";
+            if (isMandatory != IsHardcodedMandatoryBreak(cp)) {
+                throw new InvalidDataException(
+                    $"Mandatory break mismatch at U+{cp:X4} ({namesByValue[cls]}): " +
+                    "update LineBreakTable.IsMandatoryBreak and LineBreakTable.MandatoryBreaks.");
+            }
+
             counts[cls]++;
         }
 
@@ -152,4 +159,7 @@ internal static class LineBreakGenerator {
             Console.WriteLine($"  U+{cp:X4} ({label}): class={clsName}, isEastAsian={isEa}, isExtPictCn={isExtPictCn}");
         }
     }
+
+    private static bool IsHardcodedMandatoryBreak(int cp) =>
+        cp is '\n' or '\v' or '\f' or '\r' or '\u0085' or '\u2028' or '\u2029';
 }

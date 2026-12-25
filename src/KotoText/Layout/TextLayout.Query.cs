@@ -13,6 +13,8 @@ public sealed partial class TextLayout {
     /// positions snap to the nearest cluster midpoint. <see cref="HitTestResult.IsInsideText"/> is
     /// <see langword="true"/> when <paramref name="y"/> lies in <c>[Top, Top + Height)</c> and <paramref name="x"/>
     /// lies in <c>[X, X + Width]</c> of a non-empty line; otherwise <see cref="HitTestResult.UserTag"/> is <c>0</c>.
+    /// When runs on a line overlap horizontally, the later run in <see cref="Runs"/> order supplies
+    /// <see cref="HitTestResult.UserTag"/>.
     /// </remarks>
     /// <param name="x">Horizontal coordinate relative to the layout origin.</param>
     /// <param name="y">Vertical coordinate relative to the layout origin.</param>

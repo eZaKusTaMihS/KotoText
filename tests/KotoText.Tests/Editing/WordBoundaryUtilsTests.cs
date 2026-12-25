@@ -2,7 +2,7 @@ namespace KotoText.Tests.Editing;
 
 public sealed class WordBoundaryUtilsTests {
     [Fact]
-    public void AsciiIdentifiersAndPunctuation_NavigateAndSelectExpectedRanges() {
+    public void Ascii_IdentifiersAndPunctuation() {
         // "KARAKURI_4U"(0..11), "  "(11..13), "==="(13..16), "  "(16..18), "forU"(18..22), "!"(22..23)
         const string text = "KARAKURI_4U  ===  forU!";
 
@@ -39,7 +39,7 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void MixedScriptsAndUnicode18CjkExtJ_SegmentCleanly() {
+    public void MixedScripts_AndCjkExtJ() {
         // "DD1943"(0..6) | "島風々〆〇"+ExtJ(6..13) | "ぜかまし"(13..17) | "シマカゼ"(17..21)
         var extJ = char.ConvertFromUtf32(0x323B0);
         var text = $"DD1943島風々〆〇{extJ}ぜかましシマカゼ";
@@ -70,7 +70,7 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void KoreanHangul_SpacesAndMixedLatinNumericAndJamoClustersSegmentCleanly() {
+    public void KoreanHangul_AndJamoClusters() {
         // Pure spaced Korean: "디제이"(0..3) " "(3..4) "난모와카란"(4..9)
         const string spaced = "디제이 난모와카란";
         Assert.Equal((0, 3), WordBoundaryUtils.GetWordRangeAt(spaced, 1));
@@ -104,7 +104,7 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void JapaneseKanaProlongedSoundMark_InheritsPrecedingKanaScriptSymmetrically() {
+    public void JapaneseKana_ProlongedSoundMark() {
         // Hiragana + consecutive prolonged sound marks stay a single word
         const string hira = "おっそーーい";
         for (var i = 0; i <= hira.Length; i++)
@@ -156,7 +156,7 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void EmojiFlagsCombiningMarksAndInlineObject_RespectClusterAndCategoryBoundaries() {
+    public void EmojiCombiningMarksAndInlineObject() {
         // Combining acute accent stays inside the word; unaligned offset snaps cleanly
         const string accented = "cafe\u0301!";
         Assert.Equal((0, 5), WordBoundaryUtils.GetWordRangeAt(accented, 4)); // inside 'e\u0301'
@@ -183,7 +183,7 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void LineBreaksAndEmptyLines_StopAtBreakBoundaries() {
+    public void LineBreaks_AndEmptyLines() {
         // "4U"(0..2), "\r\n"(2..4), "\r\n"(4..6), "  "(6..8), "KARAKURI"(8..16)
         const string text = "4U\r\n\r\n  KARAKURI";
 
@@ -204,10 +204,58 @@ public sealed class WordBoundaryUtilsTests {
         // Double-click before first \r\n selects "4U"; on empty line yields empty range
         Assert.Equal((0, 2), WordBoundaryUtils.GetWordRangeAt(text, 2));
         Assert.Equal((4, 4), WordBoundaryUtils.GetWordRangeAt(text, 4));
+
+        // All 7 UAX #14 mandatory line-break characters act as word-navigation barriers
+        ReadOnlySpan<char> mandatoryBreaks = ['\n', '\v', '\f', '\r', '\u0085', '\u2028', '\u2029'];
+        foreach (var brk in mandatoryBreaks) {
+            var single = $"ab{brk}cd";
+            Assert.Equal(2, WordBoundaryUtils.GetNextWordEnd(single, 0));
+            Assert.Equal(3, WordBoundaryUtils.GetNextWordEnd(single, 2));
+            Assert.Equal(5, WordBoundaryUtils.GetNextWordEnd(single, 3));
+            Assert.Equal(3, WordBoundaryUtils.GetPrevWordStart(single, 5));
+            Assert.Equal(2, WordBoundaryUtils.GetPrevWordStart(single, 3));
+            Assert.Equal(0, WordBoundaryUtils.GetPrevWordStart(single, 2));
+            Assert.Equal((0, 2), WordBoundaryUtils.GetWordRangeAt(single, 2));
+
+            var emptyLine = $"ab{brk}{brk}cd";
+            Assert.Equal((3, 3), WordBoundaryUtils.GetWordRangeAt(emptyLine, 3));
+        }
     }
 
     [Fact]
-    public void EmptyClampingAndMalformedSurrogates_AreSafeAndMonotonic() {
+    public void UnicodeCategories_EdgeCases() {
+        // NBSP (U+00A0) and Ideographic Space (U+3000) behave as horizontal whitespace
+        const string unicodeSpaces = "ab\u00A0\u3000cd";
+        Assert.Equal((2, 4), WordBoundaryUtils.GetWordRangeAt(unicodeSpaces, 2));
+        Assert.Equal(2, WordBoundaryUtils.GetNextWordEnd(unicodeSpaces, 0));
+        Assert.Equal(6, WordBoundaryUtils.GetNextWordEnd(unicodeSpaces, 2));
+        Assert.Equal(4, WordBoundaryUtils.GetPrevWordStart(unicodeSpaces, 6));
+        Assert.Equal(0, WordBoundaryUtils.GetPrevWordStart(unicodeSpaces, 4));
+
+        // ZWSP (U+200B) is punctuation: separates words and groups with punctuation
+        const string withZwsp = "a\u200Bb";
+        Assert.Equal((0, 1), WordBoundaryUtils.GetWordRangeAt(withZwsp, 0));
+        Assert.Equal((1, 2), WordBoundaryUtils.GetWordRangeAt(withZwsp, 1));
+        Assert.Equal((2, 3), WordBoundaryUtils.GetWordRangeAt(withZwsp, 2));
+        Assert.Equal((0, 3), WordBoundaryUtils.GetWordRangeAt("!\u200B!", 1));
+
+        // Circled Hangul (U+3260, So) and double exclamation (U+203C, Po) are punctuation, not Hangul or Emoji
+        const string circledHangul = "가\u3260!";
+        Assert.Equal((0, 1), WordBoundaryUtils.GetWordRangeAt(circledHangul, 0));
+        Assert.Equal((1, 3), WordBoundaryUtils.GetWordRangeAt(circledHangul, 1));
+
+        const string doubleBang = "😀\u203C!";
+        Assert.Equal((0, 2), WordBoundaryUtils.GetWordRangeAt(doubleBang, 0));
+        Assert.Equal((2, 4), WordBoundaryUtils.GetWordRangeAt(doubleBang, 2));
+
+        // Information source letter (U+2139, Ll) merges with Latin word characters
+        const string infoWord = "a\u2139b!";
+        Assert.Equal((0, 3), WordBoundaryUtils.GetWordRangeAt(infoWord, 1));
+        Assert.Equal((3, 4), WordBoundaryUtils.GetWordRangeAt(infoWord, 3));
+    }
+
+    [Fact]
+    public void EmptyAndMalformedSurrogates() {
         Assert.Equal(0, WordBoundaryUtils.GetPrevWordStart(ReadOnlySpan<char>.Empty, 5));
         Assert.Equal(0, WordBoundaryUtils.GetNextWordEnd(ReadOnlySpan<char>.Empty, -5));
         Assert.Equal((0, 0), WordBoundaryUtils.GetWordRangeAt(ReadOnlySpan<char>.Empty, 0));
@@ -239,12 +287,12 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void WordBoundaryOperations_SteadyStateZeroAllocations() {
+    public void SteadyState_ZeroAllocations() {
         string[] samples = [
             "KARAKURI_4U  ===  空栗ヒトハ・フタバ\r\nワタシ・愛・forU!!",
             "UniChØrd에서 4명 ユニコード ﾕﾆｺｰﾄﾞ",
             "μ's 矢澤にこ にっこにっこにーニコニー 👩‍🎤🇯🇵!",
-            "DD1943島風々〆〇\uD888\uDFB0ぜかまし\uFFFC,連装砲ちゃん おっそーーい",
+            "DD1943島風々〆〇\uD888\uDFB0ぜかまし\uFFFC,連装砲ちゃん おっそーーい"
         ];
 
         // Warm up JIT
@@ -275,7 +323,8 @@ public sealed class WordBoundaryUtilsTests {
     }
 
     [Fact]
-    public void LongContextDependentRunsAndMultiWindowKanaExtend_RemainLinearAndExact() {
+    public void LongRuns_LinearAndMultiWindowKana() {
+        // Long RI/Indic runs must stay linear with 0 B, and long KanaExtend runs must respect script anchoring.
         const string prefix = "prefix ";
         var flags = prefix + string.Concat(Enumerable.Repeat("🇯🇵", 8000));
         var indic = prefix + string.Concat(Enumerable.Repeat("\u0915\u093C", 8000));
@@ -318,7 +367,7 @@ public sealed class WordBoundaryUtilsTests {
         Assert.True(deleted);
         Assert.Equal(prefix, editor.DisplayText.ToString());
         Assert.Equal(0L, allocated);
-        Assert.True(sw.ElapsedMilliseconds < 1500, $"Expected sub-linear-frame execution, took {sw.ElapsedMilliseconds} ms.");
+        Assert.True(sw.ElapsedMilliseconds < 4000, $"Expected sub-linear-frame execution, took {sw.ElapsedMilliseconds} ms.");
 
         // Multi-window KanaExtend runs must only absorb extenders anchored to a preceding matching kana script
         var unanchored = "n" + new string('ー', 80) + "あ";

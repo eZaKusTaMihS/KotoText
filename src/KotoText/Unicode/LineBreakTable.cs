@@ -29,24 +29,6 @@ internal static partial class LineBreakTable {
     }
 
     /// <summary>
-    /// Looks up the LB1-resolved <see cref="LineBreakClass"/> for <paramref name="codepoint"/>.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static LineBreakClass LookupClass(int codepoint) => LineBreakEntry.GetClass(LookupRaw(codepoint));
-
-    /// <summary>
-    /// Returns whether <paramref name="codepoint"/> has East Asian Width F, W, or H (used by LB19a and LB30).
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsEastAsian(int codepoint) => LineBreakEntry.IsEastAsian(LookupRaw(codepoint));
-
-    /// <summary>
-    /// Returns whether <paramref name="codepoint"/> is unassigned (<c>General_Category=Cn</c>) and <c>Extended_Pictographic</c> (used by LB30b).
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsExtPictCn(int codepoint) => LineBreakEntry.IsExtPictCn(LookupRaw(codepoint));
-
-    /// <summary>
     /// Returns whether <paramref name="codepoint"/> is a Unicode UAX #14 mandatory line break
     /// (<see cref="LineBreakClass.BK"/>, <see cref="LineBreakClass.CR"/>, <see cref="LineBreakClass.LF"/>, or <see cref="LineBreakClass.NL"/>).
     /// </summary>

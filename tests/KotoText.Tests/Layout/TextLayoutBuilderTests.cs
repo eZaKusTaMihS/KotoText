@@ -7,7 +7,7 @@ public sealed class TextLayoutBuilderTests {
     private static readonly TextStyle Red16 = White16 with { Color = new TextColor(255, 0, 0, 255) };
 
     [Fact]
-    public void Append_EmptySpan_IsIgnored() {
+    public void Append_EmptySpan() {
         var builder = new TextLayoutBuilder();
         builder.Append(ReadOnlySpan<char>.Empty, in White16);
 
@@ -18,7 +18,7 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void Append_AdjacentIdenticalStyles_CoalesceIntoSingleRun() {
+    public void Append_CoalescesIdenticalStyles() {
         var builder = new TextLayoutBuilder()
             .Append("Hello", in White16)
             .Append(" ", in White16)
@@ -32,7 +32,7 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void Append_DifferentStyles_CreateContiguousRuns() {
+    public void Append_DifferentStyles() {
         var builder = new TextLayoutBuilder()
             .Append("Hi ", in White16)
             .Append("there", in Red16)
@@ -46,7 +46,7 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void AppendInline_WritesSingleUfffcAndNeverCoalescesAdjacentInlines() {
+    public void AppendInline_SeparateUfffcRuns() {
         var iconA = new InlineObject(1, 16f, 16f);
         var iconB = new InlineObject(2, new TextSize(20f, 12f), baselineOffset: 2f, InlineVerticalAlignment.Center);
 
@@ -65,7 +65,7 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void AppendInline_NegativeOrNonFiniteDimensions_AreSanitizedToZero() {
+    public void AppendInline_SanitizesInvalidDimensions() {
         var negative = new InlineObject(9, -20f, -10f);
         var nonFinite = new InlineObject(10, float.NaN, float.PositiveInfinity, float.NaN);
         var builder = new TextLayoutBuilder()
@@ -89,7 +89,7 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void ClearAndReuse_DoesNotAffectMirroredTextLayoutViews() {
+    public void ClearAndReuse_PreservesBuiltLayout() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var builder = new TextLayoutBuilder()
             .Append("First ", in White16)
@@ -108,18 +108,18 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void Build_NullBuilder_ThrowsArgumentNullException() {
+    public void Build_NullBuilder_Throws() {
         var layout = new TextLayout();
         var provider = new MockFontProvider();
 
         Assert.Throws<ArgumentNullException>(() =>
-            layout.Build((TextLayoutBuilder)null!, in TextLayoutOptions.Default, in provider));
+            layout.Build(null!, in TextLayoutOptions.Default, in provider));
         Assert.Throws<ArgumentNullException>(() =>
             layout.Build((TextLayoutBuilder)null!, in White16, in TextLayoutOptions.Default, in provider));
     }
 
     [Fact]
-    public void Build_EmptyBuilder_ResetsLayoutAndEmptyCaretAnchor() {
+    public void Build_EmptyBuilder_ResetsLayout() {
         var provider = new MockFontProvider(scaleWithFontSize: true);
         var layout = new TextLayout();
         var style32 = White16 with { FontSize = 32f };
@@ -141,7 +141,8 @@ public sealed class TextLayoutBuilderTests {
     }
 
     [Fact]
-    public void Build_EmptyBuilderWithEmptyStyle_MatchesSingleStyleEmptyCaretAndImeAnchor() {
+    public void Build_EmptyBuilderWithStyle() {
+        // Empty builder with emptyStyle must produce the same caret/IME anchor as single-style empty Build.
         var provider = new MockFontProvider(scaleWithFontSize: true);
         var style32 = White16 with { FontSize = 32f };
         var options = new TextLayoutOptions(
@@ -172,13 +173,13 @@ public sealed class TextLayoutBuilderTests {
         // When non-empty, builder runs govern layout and emptyStyle is ignored.
         builder.Append("Hi", in White16);
         builderLayout.Build(builder, in style32, in options, in provider);
-        Assert.Single(builderLayout.Lines.ToArray());
+        Assert.Equal(1, builderLayout.Lines.Length);
         Assert.Equal(16f, builderLayout.Runs[0].FontSize);
         Assert.Equal(18f, builderLayout.GetCaretRect(0).Height);
     }
 
     [Fact]
-    public void SteadyStateReuse_AllocatesZeroBytes() {
+    public void SteadyState_ZeroAllocations() {
         var builder = new TextLayoutBuilder();
         var layout = new TextLayout();
         var provider = new MockFontProvider(defaultAdvance: 10f);

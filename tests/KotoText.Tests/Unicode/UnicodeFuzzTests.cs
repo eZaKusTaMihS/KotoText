@@ -5,7 +5,8 @@ namespace KotoText.Tests.Unicode;
 
 public sealed class UnicodeFuzzTests {
     [Fact]
-    public void GraphemeUtils_RandomPoisonText_ForwardAndBackwardBoundariesAlwaysMatch() {
+    public void GraphemeUtils_RandomText() {
+        // Verifies forward/backward parity, clamping, and mid-cluster resolution on random UTF-16 text.
         var iterations = FuzzSupport.GetIterations(400);
         var rng = FuzzSupport.CreateRandom(salt: 101);
 
@@ -51,12 +52,6 @@ public sealed class UnicodeFuzzTests {
             for (var c = 0; c + 1 < forward.Count; c++) {
                 int cStart = forward[c], cEnd = forward[c + 1];
                 for (var i = cStart + 1; i <= cEnd; i++) {
-                    if (i < cEnd) {
-                        Assert.False(
-                            GraphemeUtils.IsGuaranteedBoundary(span, i),
-                            $"IsGuaranteedBoundary({i}) returned true inside cluster [{cStart}..{cEnd}) ({ctx})"
-                        );
-                    }
                     var prevStart = GraphemeUtils.GetPrevClusterStart(span, i);
                     Assert.True(
                         prevStart == cStart,
@@ -68,7 +63,8 @@ public sealed class UnicodeFuzzTests {
     }
 
     [Fact]
-    public void LineBreakEnumerator_RandomPoisonText_IsStrictlyMonotonicAndValid() {
+    public void LineBreakEnumerator_RandomText() {
+        // Verifies monotonic progress, surrogate/CRLF integrity, and mandatory breaks on random UTF-16 text.
         var iterations = FuzzSupport.GetIterations(400);
         var rng = FuzzSupport.CreateRandom(salt: 102);
 
@@ -109,17 +105,21 @@ public sealed class UnicodeFuzzTests {
             } else {
                 Assert.True(prevIndex == span.Length, $"Final break {prevIndex} != length {span.Length} ({ctx})");
                 Assert.True(lastKind is LineBreakKind.Mandatory, $"Final break at EOT must be Mandatory ({ctx})");
-                for (var i = 0; i < span.Length; i++) {
-                    if (!LineBreakTable.IsMandatoryBreak(span[i]))
-                        continue;
-                    if (span[i] == '\r' && i + 1 < span.Length && span[i + 1] == '\n')
-                        continue;
-                    Assert.True(
-                        mandatoryPositions.Contains(i + 1),
-                        $"Missing Mandatory break after U+{(int)span[i]:X4} at {i + 1} ({ctx})"
-                    );
-                }
+                AssertMandatoryBreaksPresent(span, mandatoryPositions, ctx);
             }
+        }
+    }
+
+    private static void AssertMandatoryBreaksPresent(ReadOnlySpan<char> span, HashSet<int> mandatoryPositions, string ctx) {
+        for (var i = 0; i < span.Length; i++) {
+            if (span[i] is not ('\n' or '\v' or '\f' or '\r' or '\u0085' or '\u2028' or '\u2029'))
+                continue;
+            if (span[i] == '\r' && i + 1 < span.Length && span[i + 1] == '\n')
+                continue;
+            Assert.True(
+                mandatoryPositions.Contains(i + 1),
+                $"Missing Mandatory break after U+{(int)span[i]:X4} at {i + 1} ({ctx})"
+            );
         }
     }
 }

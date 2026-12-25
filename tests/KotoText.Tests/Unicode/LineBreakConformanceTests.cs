@@ -11,7 +11,7 @@ public sealed class LineBreakConformanceTests {
     private const int TotalCaseNum = 19_346; // Should keep up to date with Data/LineBreakTest.txt
 
     [Fact]
-    public void Uax14_OfficialLineBreakTest() {
+    public void Uax14_OfficialTestCases() {
         var path = Path.Combine(AppContext.BaseDirectory, "Data", "LineBreakTest.txt");
         Assert.True(File.Exists(path), $"Missing Unicode test data: {path}");
 
@@ -73,12 +73,12 @@ public sealed class LineBreakConformanceTests {
     [InlineData("a\nb", 2)]
     [InlineData("a\r\nb", 3)]
     [InlineData("a\rb", 2)]
-    [InlineData("a\u000Bb", 2)] // VT (BK)
-    [InlineData("a\u000Cb", 2)] // FF (BK)
+    [InlineData("a\vb", 2)] // VT (BK)
+    [InlineData("a\fb", 2)] // FF (BK)
     [InlineData("a\u0085b", 2)] // NEL (NL)
     [InlineData("a\u2028b", 2)] // LS (BK)
     [InlineData("a\u2029b", 2)] // PS (BK)
-    public void Uax14_HardBreaks_ReportMandatoryKind(string input, int expectedBreakIndex) {
+    public void HardBreaks_MandatoryKind(string input, int expectedBreakIndex) {
         var breaks = new List<LineBreakOpportunity>();
         var enumerator = new LineBreakEnumerator(input.AsSpan());
         while (enumerator.MoveNext()) {
@@ -91,7 +91,7 @@ public sealed class LineBreakConformanceTests {
     }
 
     [Fact]
-    public void LineBreakEnumerator_NullOrEmptyString_YieldsNoOpportunities() {
+    public void NullAndEmpty_YieldNoOpportunities() {
         var nullEnum = LineBreakEnumerator.New(null);
         Assert.False(nullEnum.MoveNext());
 

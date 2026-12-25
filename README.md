@@ -229,7 +229,7 @@ Unicode lookups and the stateless helpers (`GraphemeUtils` and `LineBreakEnumera
 ## Conformance & Benchmarks
 ### Unicode 18.0.0 Conformance
 - **UAX #14 (`LineBreakTest.txt`)**: 19,346 / 19,346 official test cases passed.
-- **UAX #29 (`GraphemeBreakTest.txt`)**: 853 / 853 official test cases passed (forward, backward, and guaranteed-boundary checks).
+- **UAX #29 (`GraphemeBreakTest.txt`)**: 853 / 853 official test cases passed (forward and backward checks).
 - **Table footprint**: ~88.4 KB total embedded in assembly as static `ReadOnlySpan<byte>` data (line break: 36,224 B, grapheme break: 29,824 B, word category: 24,512 B), with no startup decoding or heap allocation.
 - **Allocation & Fuzz Tests**: Unit tests assert `0 B` steady-state allocations via `GC.GetAllocatedBytesForCurrentThread()` across Unicode scanning, reused layout rebuilds, geometry queries, and editor/undo/IME operations, alongside property-based fuzz suites.
 

@@ -91,14 +91,13 @@ internal readonly struct MockFontProvider : IFontMetricsProvider {
     }
 
     private static bool IsWideOrEmoji(int cp) =>
-        cp is (>= 0x2E80 and <= 0x9FFF)
-            or (>= 0x3000 and <= 0x30FF)
-            or (>= 0xAC00 and <= 0xD7AF)
-            or (>= 0xFF00 and <= 0xFFEF)
+        cp is >= 0x2E80 and <= 0x9FFF
+            or >= 0xAC00 and <= 0xD7AF
+            or >= 0xFF00 and <= 0xFFEF
             or >= 0x1F000;
 
     private static bool IsZeroWidthMark(int cp) =>
-        cp is (>= 0x0300 and <= 0x036F) // Combining Diacritical Marks
+        cp is >= 0x0300 and <= 0x036F // Combining Diacritical Marks
             or 0x200B                  // ZWSP
             or 0x200C                  // ZWNJ
             or 0x200D                  // ZWJ

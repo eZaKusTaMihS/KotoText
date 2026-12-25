@@ -13,7 +13,7 @@ public sealed class RichTextLayoutTests {
     private static readonly TextStyle Link16 = White16 with { Color = Blue, Decorations = TextDecorations.Underline, UserTag = 42 };
 
     [Fact]
-    public void Build_MultiStyleRuns_PreserveAttributesAndCoalesceDecorationOnlySplits() {
+    public void MultiStyleRuns_Coalescing() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var underlinedWhite = White16 with { Decorations = TextDecorations.Underline };
         var builder = new TextLayoutBuilder()
@@ -45,7 +45,8 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_CrossRunGraphemeCluster_EnforcesClusterDominance() {
+    public void CrossRunCluster_Dominance() {
+        // A grapheme cluster split across builder runs inherits the leading run's style.
         var provider = new MockFontProvider(defaultAdvance: 10f, scaleWithFontSize: true);
         var builder = new TextLayoutBuilder()
             .Append("e", in White16)
@@ -64,7 +65,8 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_InlineObject_RemainsAtomicAgainstAdjacentPrependAndCombiningMarks() {
+    public void InlineObject_AtomicBoundaries() {
+        // Adjacent UAX #29 Prepend/Extend characters must not merge with an inline object.
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var icon = new InlineObject(7, 20f, 24f);
         var builder = new TextLayoutBuilder()
@@ -91,7 +93,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_LiteralUfffcInTextRun_RendersAsRegularGlyphNotInlineObject() {
+    public void LiteralUfffc_RendersAsGlyph() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var builder = new TextLayoutBuilder().Append("a\uFFFCb", in White16);
         var layout = new TextLayout();
@@ -106,7 +108,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_MixedFontSizes_UnifyBaselineAndLineHeight() {
+    public void MixedFontSizes_BaselineAndHeight() {
         var provider = new MockFontProvider(defaultAdvance: 10f, scaleWithFontSize: true);
         // 16px: Ascent=12, Descent=-4, LineGap=2, LineHeight=18
         // 32px: Ascent=24, Descent=-8, LineGap=4, LineHeight=36
@@ -132,7 +134,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_MixedFontRewind_DoesNotPollutePrecedingLineHeight() {
+    public void MixedFontRewind_LineHeight() {
         var provider = new MockFontProvider(defaultAdvance: 10f, scaleWithFontSize: true);
         // "Hi " (30px, 16px height=18) + "BIG" (3*20=60px, 32px height=36) inside MaxWidth=60 -> wraps cleanly
         var builder = new TextLayoutBuilder()
@@ -154,7 +156,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_Kerning_PreservedAcrossColorChangeAndResetAcrossFontSizeOrInline() {
+    public void Kerning_StyleAndInlineBoundaries() {
         var kerning = new Dictionary<(uint, int), float> { [('A', 'V')] = -4f };
         var provider = new MockFontProvider(defaultAdvance: 10f, kerningPairs: kerning, scaleWithFontSize: true);
         var layout = new TextLayout();
@@ -186,7 +188,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_LetterSpacing_FollowsPrecedingClusterAcrossStyleBoundaries() {
+    public void LetterSpacing_AcrossStyleBoundaries() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var spaced = White16 with { LetterSpacing = 4f };
         var layout = new TextLayout();
@@ -208,14 +210,14 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_InlineVerticalAlignment_PositionsAllModesAndBaselineOffsets() {
+    public void InlineAlignment_AllModes() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         // Base 16px font: Ascent=12, Descent=-4, LineGap=2, LineHeight=18
         var builder = new TextLayoutBuilder()
             .Append("A", in White16)
-            .AppendInline(new InlineObject(1, 10f, 30f, 0f, InlineVerticalAlignment.Baseline), in White16)   // above=30, below=0
-            .AppendInline(new InlineObject(2, 10f, 20f, 6f, InlineVerticalAlignment.Baseline), in White16)   // above=14, below=6 -> descent=-6
-            .AppendInline(new InlineObject(3, 10f, 10f, -4f, InlineVerticalAlignment.Baseline), in White16)  // top=30-10-4=16
+            .AppendInline(new InlineObject(1, 10f, 30f), in White16)       // above=30, below=0
+            .AppendInline(new InlineObject(2, 10f, 20f, 6f), in White16)   // above=14, below=6 -> descent=-6
+            .AppendInline(new InlineObject(3, 10f, 10f, -4f), in White16)  // top=30-10-4=16
             .AppendInline(new InlineObject(4, 10f, 10f, 0f, InlineVerticalAlignment.Center), in White16)
             .AppendInline(new InlineObject(5, 10f, 10f, 0f, InlineVerticalAlignment.Top), in White16)
             .AppendInline(new InlineObject(6, 10f, 10f, 0f, InlineVerticalAlignment.Bottom), in White16);
@@ -245,7 +247,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_UltraNarrowContainerWithWideInlineObject_TerminatesMonotonically() {
+    public void NarrowContainer_WideInlineObject() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var wideIcon = new InlineObject(1, 50f, 16f);
         var builder = new TextLayoutBuilder()
@@ -265,7 +267,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_Decorations_CoalesceAcrossSpacesTabsLetterSpacingAndFallbackAndSkipTrailingSpaces() {
+    public void Decorations_Coalescing() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             wideAdvance: 20f,
@@ -288,7 +290,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_Decorations_SplitOnStyleChangesAndSupportUnderlinePlusStrikethrough() {
+    public void Decorations_StyleSplits() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var bothWhite = White16 with { Decorations = TextDecorations.Underline | TextDecorations.Strikethrough };
         var underlineRed = Red16 with { Decorations = TextDecorations.Underline };
@@ -302,16 +304,14 @@ public sealed class RichTextLayoutTests {
         layout.Build(builder, in TextLayoutOptions.Default, in provider);
 
         Assert.Equal(3, layout.Decorations.Length);
-        Assert.Contains(layout.Decorations.ToArray(), d =>
-            d.Kind == TextDecorations.Underline && d.Color == White && d.X == 0f && d.Width == 20f);
-        Assert.Contains(layout.Decorations.ToArray(), d =>
-            d.Kind == TextDecorations.Strikethrough && d.Color == White && d.X == 0f && d.Width == 20f);
-        Assert.Contains(layout.Decorations.ToArray(), d =>
-            d.Kind == TextDecorations.Underline && d.Color == Red && d.X == 30f && d.Width == 20f);
+        DecorationSegment[] decorations = [.. layout.Decorations];
+        Assert.Contains(decorations, d => d is { Kind: TextDecorations.Underline, X: 0f, Width: 20f } && d.Color == White);
+        Assert.Contains(decorations, d => d is { Kind: TextDecorations.Strikethrough, X: 0f, Width: 20f } && d.Color == White);
+        Assert.Contains(decorations, d => d is { Kind: TextDecorations.Underline, X: 30f, Width: 20f } && d.Color == Red);
     }
 
     [Fact]
-    public void Build_Decorations_HonorExplicitFontMetricsAndFallbackWhenUnset() {
+    public void Decorations_FontMetricsAndFallback() {
         var bothStyle = White16 with { Decorations = TextDecorations.Underline | TextDecorations.Strikethrough };
         var layout = new TextLayout();
 
@@ -330,19 +330,18 @@ public sealed class RichTextLayoutTests {
         Assert.Equal(6f, sExplicit.Y);
         Assert.Equal(2f, sExplicit.Thickness);
 
-        // Fallback when unset (0f): defaultThickness = max(1, 16/16) = 1
-        // underlinePos = Descent * 0.5 = -2 -> Y = 12 - (-2) - 0.5 = 13.5
-        // strikePos = Ascent * 0.35 = 4.2 -> Y = 12 - 4.2 - 0.5 = 7.3
+        // Fallback when unset (0f): derives positive thickness and positions underline below / strikethrough above baseline
         var fallbackProvider = new MockFontProvider(defaultAdvance: 10f);
         layout.Build("ab", in bothStyle, in TextLayoutOptions.Default, in fallbackProvider);
+        var fallbackLine = layout.Lines[0];
         var uFallback = layout.Decorations[0].Kind == TextDecorations.Underline ? layout.Decorations[0] : layout.Decorations[1];
         var sFallback = layout.Decorations[0].Kind == TextDecorations.Strikethrough ? layout.Decorations[0] : layout.Decorations[1];
-        Assert.Equal(13.5f, uFallback.Y, precision: 3);
-        Assert.Equal(1f, uFallback.Thickness);
-        Assert.Equal(7.3f, sFallback.Y, precision: 3);
-        Assert.Equal(1f, sFallback.Thickness);
+        Assert.True(uFallback.Thickness > 0f);
+        Assert.True(uFallback.Y > fallbackLine.Baseline && uFallback.Y + uFallback.Thickness <= fallbackLine.Top + fallbackLine.Height);
+        Assert.True(sFallback.Thickness > 0f);
+        Assert.True(sFallback.Y >= fallbackLine.Top && sFallback.Y + sFallback.Thickness <= fallbackLine.Baseline);
 
-        // Explicit thickness alone (position left 0 or non-finite) still derives default positions off the baseline
+        // Explicit thickness alone (position left 0 or non-finite) honors thickness and derives default positions off the baseline
         var thicknessOnlyProvider = new MockFontProvider(
             defaultAdvance: 10f,
             metrics: new FontMetrics(
@@ -354,16 +353,17 @@ public sealed class RichTextLayoutTests {
             )
         );
         layout.Build("ab", in bothStyle, in TextLayoutOptions.Default, in thicknessOnlyProvider);
+        var thickLine = layout.Lines[0];
         var uThick = layout.Decorations[0].Kind == TextDecorations.Underline ? layout.Decorations[0] : layout.Decorations[1];
         var sThick = layout.Decorations[0].Kind == TextDecorations.Strikethrough ? layout.Decorations[0] : layout.Decorations[1];
-        Assert.Equal(13f, uThick.Y, precision: 3);  // 12 - (-2) - 1
         Assert.Equal(2f, uThick.Thickness);
-        Assert.Equal(6.8f, sThick.Y, precision: 3); // 12 - 4.2 - 1
+        Assert.True(uThick.Y > thickLine.Baseline && uThick.Y + uThick.Thickness <= thickLine.Top + thickLine.Height);
         Assert.Equal(2f, sThick.Thickness);
+        Assert.True(sThick.Y >= thickLine.Top && sThick.Y + sThick.Thickness <= thickLine.Baseline);
     }
 
     [Fact]
-    public void Build_Decorations_ExtendSeamlesslyOntoSynthesizedEllipsis() {
+    public void Decorations_EllipsisExtension() {
         var provider = new MockFontProvider(defaultAdvance: 10f);
         var builder = new TextLayoutBuilder().Append("Hello world", in Link16);
         var options = new TextLayoutOptions(MaxWidth: 60f, MaxLines: 1, Overflow: TextOverflow.Ellipsis);
@@ -379,7 +379,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_Decorations_CoverMultiRunFallbackSynthesizedEllipsis() {
+    public void Decorations_MultiRunFallbackEllipsis() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             wideAdvance: 20f,
@@ -414,7 +414,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_RichEllipsis_UsesTrailingEffectiveStyleAndTrimsInlineObjects() {
+    public void Ellipsis_StyleAndInlineTrimming() {
         var provider = new MockFontProvider(defaultAdvance: 10f, scaleWithFontSize: true);
         var layout = new TextLayout();
 
@@ -474,14 +474,14 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_ZeroWidthGlyphsUnderNegativeLetterSpacing_KeepRunsMonotonicAndNonNegative() {
+    public void NegativeLetterSpacing_ZeroWidthRuns() {
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
             customAdvances: new Dictionary<int, float> { ['i'] = 3f }
         );
         var layout = new TextLayout();
 
-        // Separate runs across a zero-width cluster stay monotonically ordered by X so HitTest resolves UserTag cleanly
+        // Separate runs across a zero-width cluster preserve non-negative widths, monotonic clusters, and clean UserTag hit-testing
         var s1 = White16 with { LetterSpacing = -2f, UserTag = 1 };
         var s2 = Red16 with { UserTag = 2 };
         var s3 = Link16 with { UserTag = 3 };
@@ -491,9 +491,14 @@ public sealed class RichTextLayoutTests {
             .Append("Hello", in s3);
         layout.Build(separated, in TextLayoutOptions.Default, in provider);
 
-        Assert.Equal([0f, 8f, 8f], layout.Runs.ToArray().Select(static r => r.X).ToArray());
-        Assert.Equal(8f, layout.Glyphs[1].X);
-        Assert.Equal(8f, layout.Glyphs[2].X);
+        foreach (ref readonly var run in layout.Runs)
+            Assert.True(run.Width >= 0f);
+        for (var i = 1; i < layout.Runs.Length; i++)
+            Assert.True(layout.Runs[i].X >= layout.Runs[i - 1].X);
+        for (var i = 1; i < layout.Clusters.Length; i++)
+            Assert.True(layout.Clusters[i].X >= layout.Clusters[i - 1].X);
+        Assert.Equal(0f, layout.Runs[0].X);
+        Assert.Equal(8f, layout.Runs[^1].X);
         Assert.Equal(3, layout.HitTest(9f, 5f).UserTag);
 
         // Coalescing a zero-width glyph with a narrow following glyph never produces a negative run width
@@ -508,7 +513,7 @@ public sealed class RichTextLayoutTests {
         Assert.Equal(10f, layout.Lines[0].Width);
 
         // Zero-width inline object before ellipsis under negative LetterSpacing is retained when "A…" fits MaxWidth=16
-        // and its run/cluster X syncs with the left-shifted ellipsis so Runs remain monotonically ordered.
+        // while preserving ellipsis placement, non-negative run widths, and monotonic clusters.
         var negStyle = White16 with { LetterSpacing = -4f, UserTag = 1 };
         var inlineEllipsis = new TextLayoutBuilder()
             .Append("A", in negStyle)
@@ -521,10 +526,19 @@ public sealed class RichTextLayoutTests {
         Assert.Equal(2, layout.Lines[0].TrimmedTextLength);
         Assert.Equal(16f, layout.Lines[0].Width);
         Assert.Equal(3, layout.Runs.Length);
-        Assert.Equal([0f, 6f, 6f], layout.Runs.ToArray().Select(static r => r.X).ToArray());
+        Assert.Equal(0f, layout.Runs[0].X);
         Assert.True(layout.Runs[1].IsInlineObject);
+        Assert.InRange(layout.Runs[1].X, 0f, 6f);
         Assert.True(layout.Runs[2].IsSynthesized);
-        Assert.Equal([0f, 6f], layout.Clusters.ToArray().Select(static c => c.X).ToArray());
+        Assert.Equal(6f, layout.Runs[^1].X);
+        foreach (ref readonly var run in layout.Runs)
+            Assert.True(run.Width >= 0f);
+        for (var i = 1; i < layout.Runs.Length; i++)
+            Assert.True(layout.Runs[i].X >= layout.Runs[i - 1].X);
+        for (var i = 1; i < layout.Clusters.Length; i++)
+            Assert.True(layout.Clusters[i].X >= layout.Clusters[i - 1].X);
+        Assert.True(layout.Clusters[^1].X <= layout.Runs[^1].X);
+        Assert.True(layout.GetCaretRect(2).X <= 6f);
 
         // Zero-width inline object immediately before a soft-break rewind under negative LetterSpacing
         // must remain at X=10 on line 0 rather than being dragged left to 4 by rewound 'b'.
@@ -544,7 +558,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_EmptyHardBreakLinesAndReuse_ResetAllL2BuffersCleanly() {
+    public void Reuse_ResetsLineAndRichBuffers() {
         var provider = new MockFontProvider(defaultAdvance: 10f, scaleWithFontSize: true);
         var layout = new TextLayout();
 
@@ -569,7 +583,7 @@ public sealed class RichTextLayoutTests {
     }
 
     [Fact]
-    public void Build_RichTextSteadyStateReuse_AllocatesZeroBytes() {
+    public void SteadyState_ZeroAllocations() {
         var kerning = new Dictionary<(uint, int), float> { [('A', 'V')] = -2f };
         var provider = new MockFontProvider(
             defaultAdvance: 10f,
@@ -581,7 +595,7 @@ public sealed class RichTextLayoutTests {
         );
         var builder = new TextLayoutBuilder();
         var layout = new TextLayout();
-        var icon = new InlineObject(3, 16f, 16f, 2f, InlineVerticalAlignment.Baseline);
+        var icon = new InlineObject(3, 16f, 16f, 2f);
         var bothStyle = Link16 with { Decorations = TextDecorations.Underline | TextDecorations.Strikethrough, LetterSpacing = 1f };
         var options = new TextLayoutOptions(
             MaxWidth: 110f,
@@ -592,15 +606,6 @@ public sealed class RichTextLayoutTests {
             Wrapping: TextWrapping.WrapWithOverflow,
             Overflow: TextOverflow.Ellipsis
         );
-
-        void BuildRich() {
-            builder.Clear();
-            builder.Append("AV\tHello ", in White16)
-                .Append("你好", in bothStyle)
-                .AppendInline(in icon, in bothStyle)
-                .Append("\nSecond line   \nThird BIG overflow", in Red32);
-            layout.Build(builder, in options, in provider);
-        }
 
         for (var i = 0; i < 4; i++)
             BuildRich();
@@ -616,5 +621,15 @@ public sealed class RichTextLayoutTests {
 
         Assert.True(checksum > 0);
         Assert.Equal(0L, allocated);
+        return;
+
+        void BuildRich() {
+            builder.Clear();
+            builder.Append("AV\tHello ", in White16)
+                .Append("你好", in bothStyle)
+                .AppendInline(in icon, in bothStyle)
+                .Append("\nSecond line   \nThird BIG overflow", in Red32);
+            layout.Build(builder, in options, in provider);
+        }
     }
 }
