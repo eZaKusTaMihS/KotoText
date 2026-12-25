@@ -195,11 +195,24 @@ TextRect imeAnchor = editor.GetImeTargetRect(layout);
 SetOsImeArea(imeAnchor);
 ```
 
+## Interactive Sample
+A self-contained sample using [`ppy.SDL3-CS`](https://github.com/ppy/SDL3-CS) and [`StbTrueTypeNext`](https://github.com/StbSharp/StbTrueTypeNext) (sample-only dependencies; the `KotoText` package itself stays dependency-free) lives under [`samples/KotoText.Samples.Sdl3`](https://github.com/eZaKusTaMihS/KotoText/tree/master/samples/KotoText.Samples.Sdl3). It demonstrates a zero-boxing `IFontMetricsProvider` adapter over system fonts, glyph texture caching, a draggable `MaxWidth` guide with live `0 B` rebuild allocation reporting, clickable `HitTest` links, inline badges, and a multi-line editor wired to native OS IME.
+
+```bash
+dotnet run --project samples/KotoText.Samples.Sdl3
+```
+
+Pass `--font` (repeatable) to prepend custom `.ttf`/`.otf`/`.ttc` files ahead of system font fallbacks:
+
+```bash
+dotnet run --project samples/KotoText.Samples.Sdl3 -- --font path/to/font.ttf
+```
+
 ## Integration Notes
 ### Font Backends & Coordinates
 `FontMetrics` uses the OpenType/FreeType Y-up sign convention (`Ascent > 0`, `Descent < 0`, `UnderlinePosition < 0`, `StrikethroughPosition > 0`), while layout geometry (`TextLine`, `PositionedRun`, `PositionedGlyph`, `DecorationSegment`, `TextRect`) is Y-down from `(0, 0)`. Each decoration field falls back to a layout-derived default on its own: a thickness when `<= 0`, a position only when `0`, so negative underline positions are used as given.
 
-- **`stb_truetype` (`StbTrueTypeSharp`)**: Scale `stbtt_GetFontVMetrics` by `stbtt_ScaleForMappingEmToPixels` (`descent` is already negative) so `pxSize` means the em size, as in FreeType; `stbtt_ScaleForPixelHeight` fits `ascent - descent` instead and renders smaller at the same `pxSize`. Map `ResolveGlyph` to `stbtt_FindGlyphIndex`, `stbtt_GetGlyphHMetrics`, and `stbtt_GetGlyphKernAdvance`.
+- **`stb_truetype` (`StbTrueTypeSharp` / `StbTrueTypeNext`)**: Scale `stbtt_GetFontVMetrics` by `stbtt_ScaleForMappingEmToPixels` (`descent` is already negative) so `pxSize` means the em size, as in FreeType; `stbtt_ScaleForPixelHeight` fits `ascent - descent` instead and renders smaller at the same `pxSize`. Map `ResolveGlyph` to `stbtt_FindGlyphIndex`, `stbtt_GetGlyphHMetrics`, and `stbtt_GetGlyphKernAdvance`.
 - **FreeType (`FreeTypeSharp`)**: Divide `FT_Size_Metrics` `26.6` fixed-point values by `64f` (`descender` is already negative). Underline metrics live on `FT_Face` in font units, so convert them with `FT_MulFix(underline_position, y_scale) / 64f`; strikethrough is only in the OS/2 table, and leaving it at `0` uses the fallback. Map `ResolveGlyph` to `FT_Get_Char_Index`, `FT_Load_Glyph`, and `FT_Get_Kerning`.
 - **Prebaked SDF / MSDF / BMFont atlases** (e.g., `msdf-atlas-gen`): Read precomputed vertical metrics, glyph advances, and kerning pairs directly from memory tables with no runtime rasterizer.
 
@@ -219,7 +232,7 @@ Always initialize options from `TextLayoutOptions.Default`, `TextEditorOptions.D
 - When building editable views with `TextLayoutBuilder` (for syntax highlighting or IME underlines), use `layout.Build(builder, in emptyStyle, in options, in provider)` so an empty buffer still produces a valid caret height.
 
 ### IME Lifecycle & Fail-Fast Contract
-- Common OS event mapping (e.g., SDL3): `SDL_EVENT_TEXT_EDITING` → `UpdateComposition`, `SDL_EVENT_TEXT_INPUT` → `CommitComposition`, and `SDL_SetTextInputArea` ← `GetImeTargetRect(layout)`. SDL reports UTF-8 text with `start` / `length` counted in code points (`-1` when unset), so decode the text to UTF-16 and convert both offsets to UTF-16 indices; otherwise they drift after any supplementary-plane character such as an emoji. Without an active composition, `CommitComposition` inserts the text as plain typing, so every `SDL_EVENT_TEXT_INPUT` can go through it.
+- Common OS event mapping (e.g., SDL3): `SDL_EVENT_TEXT_EDITING` → `UpdateComposition`, `SDL_EVENT_TEXT_INPUT` → `CommitComposition`, and `SDL_SetTextInputArea` ← `GetImeTargetRect(layout)`. In SDL3, set `SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition")` before `SDL_Init` so SDL delivers `SDL_EVENT_TEXT_EDITING` for inline pre-edit rendering while leaving the native candidate window anchored to `SDL_SetTextInputArea`. SDL reports UTF-8 text with `start` / `length` counted in code points (`-1` when unset), so decode the text to UTF-16 and convert both offsets to UTF-16 indices; otherwise they drift after any supplementary-plane character such as an emoji. Without an active composition, `CommitComposition` inserts the text as plain typing, so every `SDL_EVENT_TEXT_INPUT` can go through it.
 - While `editor.Composition.IsActive` is `true`, regular edits, `SetText`/`Clear`, navigation, selection changes, edit groups, `Undo`/`Redo`, and `ClearUndoHistory` throw `InvalidOperationException`. Before handling clicks, focus loss, or shortcuts, call `CommitComposition` or `CancelComposition` and notify the OS IME. To keep the pre-edit text on focus loss, pass its slice back directly: `var c = editor.Composition; editor.CommitComposition(editor.DisplayText.Slice(c.Start, c.Length));`.
 - Pre-edit text skips `MaxLength` so multi-keystroke input (such as Pinyin or Kana) still works near the limit; `MaxLength` is enforced on `CommitComposition`, restoring the pre-composition text and selection if non-empty input is rejected.
 

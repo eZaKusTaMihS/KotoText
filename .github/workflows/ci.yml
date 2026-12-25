@@ -27,5 +27,8 @@ jobs:
       - name: Test
         run: dotnet test tests/KotoText.Tests/KotoText.Tests.csproj -c Release
 
+      - name: Build Sample
+        run: dotnet build samples/KotoText.Samples.Sdl3/KotoText.Samples.Sdl3.csproj -c Release
+
       - name: Pack
         run: dotnet pack src/KotoText/KotoText.csproj -c Release

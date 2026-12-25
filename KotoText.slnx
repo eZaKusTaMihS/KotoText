@@ -2,6 +2,9 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/KotoText.Benchmarks/KotoText.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/KotoText.Samples.Sdl3/KotoText.Samples.Sdl3.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/KotoText/KotoText.csproj" />
   </Folder>
