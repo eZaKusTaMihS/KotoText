@@ -8,6 +8,8 @@ Pure C# text layout and editing kernel for .NET 10, built for custom game engine
 
 ![KotoText Showcase](https://raw.githubusercontent.com/eZaKusTaMihS/KotoText/master/assets/showcase.gif)
 
+*This showcase is written and recorded in a separate host engine and differs from the standalone sample (see [Interactive Sample](#interactive-sample) for details).*
+
 ## Core Features
 - **Zero dependencies and Trim & NativeAOT ready.** Depends only on the .NET BCL, with no reflection or runtime code generation.
 - **Bundled Unicode 18.0.0 data.** Grapheme, line-break, and word-boundary tables are compiled in, so results don't change with the host's ICU version.
@@ -282,7 +284,7 @@ Uses `benchmarks/KotoText.Benchmarks/Data/dense_cjk_monologue.txt` (5,970 UTF-16
 
 Cold builds (`new TextLayout()`) pay a one-time backing-buffer growth cost (~50 KB for a 721-char paragraph; 422 KB / 1.65 MB / 4.47 MB for 5K / 20K / 50K CJK chars); reusing the `TextLayout` instance keeps subsequent rebuilds at `0 B` with no GC pressure.
 
-*The jump in `Editor_MidDoc_Keystroke` between 5,000 and 20,000 chars comes from the native `memmove` linked into .NET 10 runtime on Windows (MSVC CRT): once the shifted tail exceeds 8,192 bytes (4,096 chars), single-character `Backspace` (`src - dst = 2 B < 64 B`) crosses its `rep movsb` threshold and hits Intel's small-overlap slow path, scaling linearly thereafter (~5.9 μs at 50,000 chars). On other platforms or CRT versions, this threshold may differ or not appear (as tested, it is fixed in the .NET 11 runtime on Windows, where mean time per op performs nearly a linear growth over the test interval, just as designed).
+*The jump in `Editor_MidDoc_Keystroke` between 5,000 and 20,000 chars comes from the native `memmove` linked into .NET 10 runtime on Windows (MSVC CRT): once the shifted tail exceeds 8,192 bytes (4,096 chars), single-character `Backspace` (`src - dst = 2 B < 64 B`) crosses its `rep movsb` threshold and hits Intel's small-overlap slow path, scaling linearly thereafter (~5.9 μs at 50,000 chars). On other platforms or CRT versions, this threshold may differ or not appear (as tested, it is fixed in the .NET 11 runtime on Windows, where mean time scales linearly across the tested range, just as designed).
 
 ## Building & Testing
 Build the solution and run the test suite (requires the .NET 10 SDK):
